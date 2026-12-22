@@ -68,7 +68,6 @@ def _match_delays(reference, observed, tolerance_ms, center_ms=0.0):
         if obs[j] > target + tolerance:
             i += 1
             continue
-        # Prefer the closer of the current observed event and its immediate successor.
         chosen = j
         if j + 1 < len(obs) and obs[j + 1] <= target + tolerance:
             if abs(obs[j + 1] - target) < abs(obs[j] - target):
@@ -80,22 +79,21 @@ def _match_delays(reference, observed, tolerance_ms, center_ms=0.0):
 
 
 def compare_event_streams(reference, observed, window_ms=0.5, center_delay_ms=0.0):
-    """Report one-to-one coincidences around a calibrated delay center."""
+    """Count one-to-one event matches inside a centered timing window."""
     values = (window_ms, center_delay_ms)
     if not all(math.isfinite(float(v)) for v in values) or window_ms < 0:
         raise ValueError("Window and center must be finite; window must be non-negative")
     delays = _match_delays(reference, observed, window_ms, center_delay_ms)
-    coincidences = len(delays)
     mean = statistics.mean(delays) if delays else None
     sd = statistics.stdev(delays) if len(delays) > 1 else (0.0 if delays else None)
     return {
         "reference_events": len(reference),
         "observed_events": len(observed),
-        "paired_events": len(delays),
+        "coincidences": len(delays),
         "unmatched_reference_events": len(reference) - len(delays),
         "unmatched_observed_events": len(observed) - len(delays),
-        "coincidences": coincidences,
-        "coincidence_fraction_of_pairs": 1.0 if delays else 0.0,
+        "coincidence_fraction_of_reference": len(delays) / len(reference) if reference else 0.0,
+        "coincidence_fraction_of_observed": len(delays) / len(observed) if observed else 0.0,
         "mean_delay_ms": mean * 1000.0 if mean is not None else None,
         "delay_sample_sd_ms": sd * 1000.0 if sd is not None else None,
         "mean_delay_sem_ms": (sd / math.sqrt(len(delays)) * 1000.0) if sd is not None and delays else None,
