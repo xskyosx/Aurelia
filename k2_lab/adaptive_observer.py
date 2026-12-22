@@ -4,14 +4,15 @@ import statistics
 from .multichannel import _match_delays, compare_event_streams, generate_event_streams
 
 
-def calibrate_delay_window(reference, observed, search_window_ms=5.0,
+def calibrate_delay_window(reference, observed, search_window_ms=1.0,
                            sigma_multiplier=3.0, min_window_ms=0.05,
                            max_window_ms=2.0):
     """Estimate delay center and robust half-width from pilot event streams.
 
     Width uses 1.4826 * MAD as a robust scale estimate. Bounds prevent a
-    zero-width or unbounded window. The result is a model calibration, not
-    a physical instrument calibration.
+    zero-width or unbounded window. This is model calibration, not instrument
+    calibration. Keep the search window below half a signal period to reduce
+    adjacent-cycle mismatches.
     """
     vals = (search_window_ms, sigma_multiplier, min_window_ms, max_window_ms)
     if not all(math.isfinite(float(v)) for v in vals):
@@ -38,9 +39,13 @@ def calibrate_delay_window(reference, observed, search_window_ms=5.0,
 
 def run_adaptive_experiment(frequency_hz=440.0, duration_s=0.1, seed=13,
                             channels=None, reference_channel="reference",
-                            search_window_ms=5.0, sigma_multiplier=3.0,
+                            search_window_ms=1.0, sigma_multiplier=3.0,
                             min_window_ms=0.05, max_window_ms=2.0):
     """Calibrate on seed, evaluate on an independent held-out seed."""
+    if not math.isfinite(frequency_hz) or frequency_hz <= 0:
+        raise ValueError("Frequency must be finite and positive")
+    if search_window_ms >= 500.0 / frequency_hz:
+        raise ValueError("Search window must be less than half the signal period")
     pilot = generate_event_streams(frequency_hz, duration_s, seed, channels)
     heldout = generate_event_streams(frequency_hz, duration_s, seed + 1, channels)
     if reference_channel not in pilot:
@@ -63,6 +68,7 @@ def run_adaptive_experiment(frequency_hz=440.0, duration_s=0.1, seed=13,
         "status": "SIMULATION_ONLY",
         "calibration_seed": seed,
         "heldout_seed": seed + 1,
+        "search_window_ms": search_window_ms,
         "reference_channel": reference_channel,
         "calibrations": calibrations,
         "heldout_evaluations": evaluations,

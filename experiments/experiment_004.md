@@ -20,8 +20,10 @@ on a separately seeded held-out stream.
 6. Generate new held-out streams using seed + 1.
 7. Evaluate coincidence around the calibrated delay center without reusing events.
 
-The default multiplier is 3.0, minimum half-window 0.05 ms, and maximum half-window
-2.0 ms. These are demonstration settings, not validated instrument thresholds.
+The default search window is 1.0 ms, multiplier is 3.0, minimum half-window is
+0.05 ms, and maximum half-window is 2.0 ms. The search window must be less than
+half the signal period to reduce adjacent-cycle mismatches. These are demonstration
+settings, not validated instrument thresholds.
 
 ## Run
 
@@ -29,9 +31,12 @@ The default multiplier is 3.0, minimum half-window 0.05 ms, and maximum half-win
 python -m k2_lab.run_experiment_004 --frequency 440 --duration 0.1 --seed 13
 ```
 
+For higher frequencies, reduce `--search-window-ms` so it remains below half
+the signal period.
+
 ## Observer correction
 
-Experiment 003's matcher now uses sorted, monotonic one-to-one matching, reports
+Experiment 003's matcher uses sorted, monotonic one-to-one matching, reports
 unmatched events explicitly, and safely handles an empty channel. This avoids
 forcing distant events into artificial pairs when a channel drops detections.
 
