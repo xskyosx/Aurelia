@@ -58,6 +58,23 @@ class OpenAICompatibleProvider:
         except (KeyError, IndexError, TypeError) as exc:
             raise RuntimeError("Hosted AI returned an unexpected response shape") from exc
 
+class FallbackProvider:
+    """Try a primary provider and fall back locally when it fails."""
+    name = "hosted-with-offline-fallback"
+    def __init__(self, primary, fallback=None):
+        self.primary = primary
+        self.fallback = fallback or LocalProvider()
+        self.last_provider = None
+        self.last_error = None
+    def generate(self, messages):
+        try:
+            answer = self.primary.generate(messages)
+            self.last_provider, self.last_error = self.primary.name, None
+            return answer
+        except Exception as exc:
+            self.last_provider, self.last_error = self.fallback.name, str(exc)
+            return self.fallback.generate(messages)
+
 class AureliaCore:
     """Conversation coordinator with bounded in-memory context."""
     def __init__(self, provider=None, history_limit=12):
@@ -81,7 +98,7 @@ def build_core(mode=None):
     if selected == "local":
         return AureliaCore(LocalProvider())
     if selected == "hosted":
-        return AureliaCore(OpenAICompatibleProvider())
+        return AureliaCore(FallbackProvider(OpenAICompatibleProvider()))
     raise ValueError("AURELIA_AI_MODE must be local or hosted")
 
 def main():
