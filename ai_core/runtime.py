@@ -1,7 +1,8 @@
-"""Provider-neutral assistant runtime for AURÉLIA."""
+"""API-key-free, offline-first assistant runtime for AURÉLIA."""
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 
 SYSTEM_PROMPT = ("You are AURÉLIA, assistant for the UG-013 virtual laboratory. "
@@ -11,8 +12,9 @@ SYSTEM_PROMPT = ("You are AURÉLIA, assistant for the UG-013 virtual laboratory.
     "actions. Preserve user agency, privacy, and safety.")
 
 class LocalProvider:
-    """Offline deterministic baseline; this is not a large language model."""
+    """Deterministic rules-only fallback; useful but not a language model."""
     name = "local-rule-based"
+
     def generate(self, messages):
         prompt = messages[-1].get("content", "") if messages else ""
         lowered = prompt.lower()
@@ -22,25 +24,66 @@ class LocalProvider:
                     "not physical measurements.")
         if any(word in lowered for word in ("hello", "hi", "hey")):
             return "AURÉLIA local core online. LUNA, ADA, and AURORA roles are ready."
-        return ("AURÉLIA is running offline rule-based mode. Set AURELIA_AI_MODEL "
-                "and AURELIA_AI_API_KEY to enable a hosted model.")
+        return ("AURÉLIA is in rules-only offline mode. To enable a local language "
+                "model, start a compatible inference server on this device and set "
+                "AURELIA_LOCAL_MODEL_URL. No API key or cloud account is needed.")
+
+class LocalModelProvider:
+    """OpenAI-compatible local inference endpoint; sends no API key."""
+    name = "local-model"
+
+    def __init__(self, base_url=None, model=None, timeout=45):
+        self.base_url = (base_url or os.environ.get(
+            "AURELIA_LOCAL_MODEL_URL", "http://127.0.0.1:8080/v1")).rstrip("/")
+        self.model = model or os.environ.get("AURELIA_LOCAL_MODEL_NAME", "local-model")
+        self.timeout = timeout
+        parsed = urllib.parse.urlparse(self.base_url)
+        if parsed.scheme != "http" or parsed.hostname not in (
+                "127.0.0.1", "localhost", "::1"):
+            raise ValueError("Local model URL must use HTTP on this device (localhost)")
+        if not parsed.port:
+            raise ValueError("Local model URL must include its server port")
+
+    def generate(self, messages):
+        payload = {"model": self.model, "messages": messages, "temperature": 0.3}
+        request = urllib.request.Request(
+            self.base_url + "/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                data = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:1000]
+            raise RuntimeError("Local model request failed (HTTP %s): %s" %
+                               (exc.code, detail)) from exc
+        except urllib.error.URLError as exc:
+            raise RuntimeError("Local model unavailable: %s" % exc) from exc
+        try:
+            return data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError("Local model returned an unexpected response shape") from exc
 
 class OpenAICompatibleProvider:
-    """Hosted Chat Completions adapter; credentials remain outside the repo."""
+    """Optional hosted adapter; never selected by API-key-free local mode."""
     name = "openai-compatible"
+
     def __init__(self, api_key=None, model=None, base_url=None, timeout=45):
         self.api_key = api_key or os.environ.get("AURELIA_AI_API_KEY")
         self.model = model or os.environ.get("AURELIA_AI_MODEL")
-        self.base_url = (base_url or os.environ.get("AURELIA_AI_BASE_URL",
-                         "https://api.openai.com/v1")).rstrip("/")
+        self.base_url = (base_url or os.environ.get(
+            "AURELIA_AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
         self.timeout = timeout
         if not self.api_key:
-            raise ValueError("AURELIA_AI_API_KEY is required for hosted mode")
+            raise ValueError("Hosted mode requires AURELIA_AI_API_KEY")
         if not self.model:
-            raise ValueError("AURELIA_AI_MODEL is required for hosted mode")
+            raise ValueError("Hosted mode requires AURELIA_AI_MODEL")
+
     def generate(self, messages):
         payload = {"model": self.model, "messages": messages, "temperature": 0.3}
-        request = urllib.request.Request(self.base_url + "/chat/completions",
+        request = urllib.request.Request(
+            self.base_url + "/chat/completions",
             data=json.dumps(payload).encode("utf-8"),
             headers={"Authorization": "Bearer " + self.api_key,
                      "Content-Type": "application/json"}, method="POST")
@@ -59,13 +102,14 @@ class OpenAICompatibleProvider:
             raise RuntimeError("Hosted AI returned an unexpected response shape") from exc
 
 class FallbackProvider:
-    """Try a primary provider and fall back locally when it fails."""
-    name = "hosted-with-offline-fallback"
-    def __init__(self, primary, fallback=None):
+    """Try a preferred provider, then use the deterministic local fallback."""
+    def __init__(self, primary, fallback=None, name=None):
         self.primary = primary
         self.fallback = fallback or LocalProvider()
+        self.name = name or primary.name + "-with-rules-fallback"
         self.last_provider = None
         self.last_error = None
+
     def generate(self, messages):
         try:
             answer = self.primary.generate(messages)
@@ -81,6 +125,7 @@ class AureliaCore:
         self.provider = provider or LocalProvider()
         self.history_limit = max(2, int(history_limit))
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
+
     def ask(self, prompt):
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("Prompt must be a non-empty string")
@@ -96,14 +141,19 @@ class AureliaCore:
 def build_core(mode=None):
     selected = (mode or os.environ.get("AURELIA_AI_MODE", "local")).lower()
     if selected == "local":
-        return AureliaCore(LocalProvider())
+        # Local model is tried first. If no model server is running, rules-only
+        # mode remains available and no network/cloud/API key is contacted.
+        return AureliaCore(FallbackProvider(
+            LocalModelProvider(), LocalProvider(), name="offline-local"))
     if selected == "hosted":
-        return AureliaCore(FallbackProvider(OpenAICompatibleProvider()))
+        return AureliaCore(FallbackProvider(
+            OpenAICompatibleProvider(), LocalProvider(), name="hosted-with-offline-fallback"))
     raise ValueError("AURELIA_AI_MODE must be local or hosted")
 
 def main():
     core = build_core()
     print("AURÉLIA core (%s). Type /quit to exit." % core.provider.name)
+    print("API-key-free local mode. A local model is optional; rules-only fallback is built in.")
     while True:
         try:
             prompt = input("you> ").strip()
@@ -111,8 +161,12 @@ def main():
             print("\nAURÉLIA offline."); break
         if prompt.lower() in ("/quit", "/exit"): break
         if prompt:
-            try: print("aurelia> " + core.ask(prompt))
-            except Exception as exc: print("aurelia> Request error: %s" % exc)
+            try:
+                print("aurelia> " + core.ask(prompt))
+                if getattr(core.provider, "last_provider", None):
+                    print("[engine: %s]" % core.provider.last_provider)
+            except Exception as exc:
+                print("aurelia> Request error: %s" % exc)
 
 if __name__ == "__main__":
     main()
