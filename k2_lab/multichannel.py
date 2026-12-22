@@ -90,6 +90,7 @@ def compare_event_streams(reference, observed, window_ms=0.5, center_delay_ms=0.
         "reference_events": len(reference),
         "observed_events": len(observed),
         "coincidences": len(delays),
+        "paired_events": len(delays),  # backwards-compatible alias
         "unmatched_reference_events": len(reference) - len(delays),
         "unmatched_observed_events": len(observed) - len(delays),
         "coincidence_fraction_of_reference": len(delays) / len(reference) if reference else 0.0,
