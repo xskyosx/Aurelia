@@ -1,9 +1,8 @@
 """Deterministic multi-channel event-stream simulator for K2 Experiment 003."""
 import hashlib
+import math
 import random
 import statistics
-import math
-
 
 DEFAULT_CHANNELS = {
     "light_proxy": {"offset_ms": 0.00, "jitter_ms": 0.08, "dropout": 0.00},
@@ -20,13 +19,9 @@ def _channel_seed(seed, name):
 
 def generate_event_streams(frequency_hz=440.0, duration_s=0.1, seed=13,
                            channels=None):
-    """Generate independent per-channel event timestamps.
-
-    Each channel gets its own deterministic RNG. Dropout is applied per cycle.
-    Offsets and jitter are model parameters, not calibrated sensor properties.
-    """
-    if frequency_hz <= 0 or duration_s <= 0:
-        raise ValueError("Frequency and duration must be positive")
+    """Generate independent per-channel event timestamps."""
+    if not math.isfinite(frequency_hz) or not math.isfinite(duration_s) or frequency_hz <= 0 or duration_s <= 0:
+        raise ValueError("Frequency and duration must be finite and positive")
     config = DEFAULT_CHANNELS if channels is None else channels
     if not config:
         raise ValueError("At least one channel is required")
@@ -34,11 +29,13 @@ def generate_event_streams(frequency_hz=440.0, duration_s=0.1, seed=13,
     cycle_count = int(math.ceil(duration_s * frequency_hz - 1e-12))
     output = {}
     for name, settings in config.items():
-        if not isinstance(name, str) or not name:
-            raise ValueError("Channel names must be non-empty strings")
+        if not isinstance(name, str) or not name or not isinstance(settings, dict):
+            raise ValueError("Channels need non-empty names and settings dictionaries")
         offset = float(settings.get("offset_ms", 0.0)) / 1000.0
         jitter = float(settings.get("jitter_ms", 0.0)) / 1000.0
         dropout = float(settings.get("dropout", 0.0))
+        if not all(math.isfinite(v) for v in (offset, jitter, dropout)):
+            raise ValueError("Channel settings must be finite")
         if jitter < 0 or not 0.0 <= dropout < 1.0:
             raise ValueError("Jitter must be non-negative and dropout in [0, 1)")
         rng = random.Random(_channel_seed(seed, name))
@@ -56,33 +53,54 @@ def generate_event_streams(frequency_hz=440.0, duration_s=0.1, seed=13,
     return output
 
 
-def compare_event_streams(reference, observed, window_ms=0.5):
-    """Nearest-neighbor one-to-one matching against a reference event stream."""
-    if window_ms < 0:
-        raise ValueError("Coincidence window must be non-negative")
-    if not reference or not observed:
-        raise ValueError("Both event streams must contain events")
-    remaining = list(observed)
+def _match_delays(reference, observed, tolerance_ms, center_ms=0.0):
+    """Sorted, monotonic, one-to-one matching within a centered tolerance."""
+    tolerance = tolerance_ms / 1000.0
+    center = center_ms / 1000.0
+    refs, obs = sorted(reference), sorted(observed)
+    i = j = 0
     delays = []
-    for ref_time in reference:
-        if not remaining:
-            break
-        index = min(range(len(remaining)),
-                    key=lambda i: abs(remaining[i] - ref_time))
-        delays.append(remaining.pop(index) - ref_time)
-    matches = [delay for delay in delays if abs(delay) <= window_ms / 1000.0]
-    mean = statistics.mean(delays) if delays else 0.0
-    sd = statistics.stdev(delays) if len(delays) > 1 else 0.0
+    while i < len(refs) and j < len(obs):
+        target = refs[i] + center
+        if obs[j] < target - tolerance:
+            j += 1
+            continue
+        if obs[j] > target + tolerance:
+            i += 1
+            continue
+        # Prefer the closer of the current observed event and its immediate successor.
+        chosen = j
+        if j + 1 < len(obs) and obs[j + 1] <= target + tolerance:
+            if abs(obs[j + 1] - target) < abs(obs[j] - target):
+                chosen = j + 1
+        delays.append(obs[chosen] - refs[i])
+        j = chosen + 1
+        i += 1
+    return delays
+
+
+def compare_event_streams(reference, observed, window_ms=0.5, center_delay_ms=0.0):
+    """Report one-to-one coincidences around a calibrated delay center."""
+    values = (window_ms, center_delay_ms)
+    if not all(math.isfinite(float(v)) for v in values) or window_ms < 0:
+        raise ValueError("Window and center must be finite; window must be non-negative")
+    delays = _match_delays(reference, observed, window_ms, center_delay_ms)
+    coincidences = len(delays)
+    mean = statistics.mean(delays) if delays else None
+    sd = statistics.stdev(delays) if len(delays) > 1 else (0.0 if delays else None)
     return {
         "reference_events": len(reference),
         "observed_events": len(observed),
         "paired_events": len(delays),
-        "coincidences": len(matches),
-        "coincidence_fraction_of_pairs": len(matches) / len(delays) if delays else 0.0,
-        "mean_delay_ms": mean * 1000.0,
-        "delay_sample_sd_ms": sd * 1000.0,
-        "mean_delay_sem_ms": (sd / math.sqrt(len(delays)) * 1000.0) if delays else 0.0,
+        "unmatched_reference_events": len(reference) - len(delays),
+        "unmatched_observed_events": len(observed) - len(delays),
+        "coincidences": coincidences,
+        "coincidence_fraction_of_pairs": 1.0 if delays else 0.0,
+        "mean_delay_ms": mean * 1000.0 if mean is not None else None,
+        "delay_sample_sd_ms": sd * 1000.0 if sd is not None else None,
+        "mean_delay_sem_ms": (sd / math.sqrt(len(delays)) * 1000.0) if sd is not None and delays else None,
         "window_ms": float(window_ms),
+        "center_delay_ms": float(center_delay_ms),
     }
 
 
@@ -92,26 +110,21 @@ def run_multichannel(frequency_hz=440.0, duration_s=0.1, window_ms=0.5,
     if reference_channel not in streams:
         raise ValueError("Reference channel is not configured")
     reference = streams[reference_channel]
-    comparisons = {}
-    for name, events in streams.items():
-        if name == reference_channel:
-            continue
-        comparisons[name] = compare_event_streams(reference, events, window_ms)
+    comparisons = {
+        name: compare_event_streams(reference, events, window_ms)
+        for name, events in streams.items() if name != reference_channel
+    }
     return {
         "experiment": "UG-013 K2 Experiment 003",
         "status": "SIMULATION_ONLY",
-        "configuration": {
-            "frequency_hz": frequency_hz,
-            "duration_s": duration_s,
-            "window_ms": window_ms,
-            "seed": seed,
-            "reference_channel": reference_channel,
-        },
+        "configuration": {"frequency_hz": frequency_hz, "duration_s": duration_s,
+                          "window_ms": window_ms, "seed": seed,
+                          "reference_channel": reference_channel},
         "channel_event_counts": {name: len(events) for name, events in streams.items()},
         "comparisons_to_reference": comparisons,
         "model_limits": (
-            "Independent software-generated event streams only. Offsets, jitter, "
-            "and dropout are chosen simulation parameters, not measured instrument "
+            "Independent software-generated event streams only. Offsets, jitter, and "
+            "dropout are selected simulation parameters, not measured instrument "
             "uncertainties. Coincidence does not establish causation or physical coupling."
         ),
     }
