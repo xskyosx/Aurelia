@@ -5,11 +5,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from ai_core.memory import append_memory, read_memory
+
 SYSTEM_PROMPT = ("You are AURÉLIA, assistant for the UG-013 virtual laboratory. "
     "Distinguish established science, active research, hypotheses, speculative "
     "design, and simulation. Never claim a simulation proves physics. Do not "
     "execute arbitrary code or take external actions. Ask before consequential "
     "actions. Preserve user agency, privacy, and safety.")
+
 
 class LocalProvider:
     """Deterministic rules-only fallback; useful but not a language model."""
@@ -27,6 +30,7 @@ class LocalProvider:
         return ("AURÉLIA is in rules-only offline mode. To enable a local language "
                 "model, start a compatible inference server on this device and set "
                 "AURELIA_LOCAL_MODEL_URL. No API key or cloud account is needed.")
+
 
 class LocalModelProvider:
     """OpenAI-compatible local inference endpoint; sends no API key."""
@@ -65,6 +69,7 @@ class LocalModelProvider:
         except (KeyError, IndexError, TypeError) as exc:
             raise RuntimeError("Local model returned an unexpected response shape") from exc
 
+
 class OpenAICompatibleProvider:
     """Optional hosted adapter; never selected by API-key-free local mode."""
     name = "openai-compatible"
@@ -101,6 +106,7 @@ class OpenAICompatibleProvider:
         except (KeyError, IndexError, TypeError) as exc:
             raise RuntimeError("Hosted AI returned an unexpected response shape") from exc
 
+
 class FallbackProvider:
     """Try a preferred provider, then use the deterministic local fallback."""
     def __init__(self, primary, fallback=None, name=None):
@@ -119,47 +125,75 @@ class FallbackProvider:
             self.last_provider, self.last_error = self.fallback.name, str(exc)
             return self.fallback.generate(messages)
 
+
 class AureliaCore:
-    """Conversation coordinator with bounded in-memory context."""
-    def __init__(self, provider=None, history_limit=12):
+    """Conversation coordinator with bounded context and optional local journal."""
+    def __init__(self, provider=None, history_limit=12, memory_path=None):
         self.provider = provider or LocalProvider()
         self.history_limit = max(2, int(history_limit))
+        self.memory_path = memory_path
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
+        if self.memory_path:
+            saved = read_memory(self.memory_path)
+            conversational = [item for item in saved
+                              if item["role"] in ("user", "assistant")]
+            self.history.extend(
+                {"role": item["role"], "content": item["content"]}
+                for item in conversational[-(self.history_limit - 1):])
+            self._trim_history()
+
+    def _trim_history(self):
+        self.history = [self.history[0]] + self.history[-(self.history_limit - 1):]
 
     def ask(self, prompt):
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("Prompt must be a non-empty string")
-        self.history.append({"role": "user", "content": prompt.strip()})
-        self.history = [self.history[0]] + self.history[-(self.history_limit - 1):]
+        user_text = prompt.strip()
+        self.history.append({"role": "user", "content": user_text})
+        self._trim_history()
+        if self.memory_path:
+            append_memory(self.memory_path, "user", user_text)
         answer = self.provider.generate(self.history)
         if not isinstance(answer, str) or not answer.strip():
             raise RuntimeError("AI provider returned an empty response")
-        self.history.append({"role": "assistant", "content": answer.strip()})
-        self.history = [self.history[0]] + self.history[-(self.history_limit - 1):]
-        return answer.strip()
+        answer = answer.strip()
+        self.history.append({"role": "assistant", "content": answer})
+        self._trim_history()
+        if self.memory_path:
+            append_memory(self.memory_path, "assistant", answer)
+        return answer
 
-def build_core(mode=None):
+
+def build_core(mode=None, memory_path=None):
     selected = (mode or os.environ.get("AURELIA_AI_MODE", "local")).lower()
+    # Persistence is opt-in: setting AURELIA_MEMORY_PATH explicitly enables it.
+    journal = memory_path or os.environ.get("AURELIA_MEMORY_PATH") or None
     if selected == "local":
-        # Local model is tried first. If no model server is running, rules-only
-        # mode remains available and no network/cloud/API key is contacted.
         return AureliaCore(FallbackProvider(
-            LocalModelProvider(), LocalProvider(), name="offline-local"))
+            LocalModelProvider(), LocalProvider(), name="offline-local"),
+            memory_path=journal)
     if selected == "hosted":
         return AureliaCore(FallbackProvider(
-            OpenAICompatibleProvider(), LocalProvider(), name="hosted-with-offline-fallback"))
+            OpenAICompatibleProvider(), LocalProvider(),
+            name="hosted-with-offline-fallback"), memory_path=journal)
     raise ValueError("AURELIA_AI_MODE must be local or hosted")
+
 
 def main():
     core = build_core()
     print("AURÉLIA core (%s). Type /quit to exit." % core.provider.name)
+    if core.memory_path:
+        print("Local conversation memory enabled: %s" % core.memory_path)
+    else:
+        print("Conversation memory is OFF. Set AURELIA_MEMORY_PATH to opt in.")
     print("API-key-free local mode. A local model is optional; rules-only fallback is built in.")
     while True:
         try:
             prompt = input("you> ").strip()
         except (EOFError, KeyboardInterrupt):
             print("\nAURÉLIA offline."); break
-        if prompt.lower() in ("/quit", "/exit"): break
+        if prompt.lower() in ("/quit", "/exit"):
+            break
         if prompt:
             try:
                 print("aurelia> " + core.ask(prompt))
@@ -167,6 +201,7 @@ def main():
                     print("[engine: %s]" % core.provider.last_provider)
             except Exception as exc:
                 print("aurelia> Request error: %s" % exc)
+
 
 if __name__ == "__main__":
     main()

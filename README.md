@@ -4,9 +4,10 @@ AURÉLIA is an offline-first assistant and virtual laboratory. The default
 runtime is API-key-free and attempts a local model server before falling back
 to a deterministic rules-only assistant.
 
-See [the offline AI guide](docs/offline_ai.md) for local model setup and
-[the device learning guide](docs/offline_device_learning.md) for permission-
-gated camera, microphone, and file handling.
+See [the offline AI guide](docs/offline_ai.md) for local model setup,
+[the local memory guide](docs/local_memory.md) for opt-in persistent
+conversation memory, and [the device learning guide](docs/offline_device_learning.md)
+for permission-gated camera, microphone, and file handling.
 
 The included UG-013 CPU is an educational simulator; it is not the phone's
 physical CPU. Synthetic experiments are software simulations, not physical
