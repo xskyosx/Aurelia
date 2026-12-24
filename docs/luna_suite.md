@@ -24,7 +24,7 @@ health/self-check entry point.
   disabled; this milestone does not activate cameras, microphones, motors, or
   other devices.
 
-## Mission Control
+- **Host System Monitor** (luna_suite.system_monitor): read-only Linux CPU utilization, memory, and kernel-exposed thermal-zone readings. Unsupported or unavailable metrics are reported as unavailable; the module never controls hardware. These host metrics are separate from UG-013 virtual CPU simulation metrics.\n\n## Mission Control
 
 Run:
 
