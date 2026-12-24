@@ -13,4 +13,4 @@ The included UG-013 CPU is an educational simulator; it is not the phone's
 physical CPU. Synthetic experiments are software simulations, not physical
 measurements.
 
-See the [LUNA Systems Suite guide](docs/luna_suite.md) for the integrated 013 Symbol Lab, bounded LUNA Assembly VM, Project Eternity local memory ledger, simulation-only Embodiment Bridge, and Mission Control self-check.
+See the [LUNA Systems Suite guide](docs/luna_suite.md) for the integrated 013 Symbol Lab, bounded LUNA Assembly VM, Project Eternity local memory ledger, simulation-only Embodiment Bridge, and Mission Control self-check, and read-only host CPU/memory telemetry.
