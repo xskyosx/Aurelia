@@ -33,7 +33,7 @@ def self_check():
     checks = {}
     encoded = encode("000110")
     checks["symbol_round_trip"] = decode(encoded.encoded) == "000110"
-    result = LunaVM().run("SET A 7\\nSET B -2\\nADD A B\\nPRINT A\\nK2 A\\nPRINT A\\nHALT")
+    result = LunaVM().run("SET A 7\nSET B -2\nADD A B\nPRINT A\nK2 A\nPRINT A\nHALT")
     checks["assembly_vm"] = result.output == ["5.0", "-5.0"] and result.halted
     checks["reference_vector_preserved"] = reference_vector()["symbols"] == "0301030330"
     bridge = EmbodimentBridge()
