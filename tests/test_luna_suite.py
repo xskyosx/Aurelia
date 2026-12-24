@@ -23,12 +23,12 @@ class SymbolLabTests(unittest.TestCase):
 
 class AssemblyTests(unittest.TestCase):
     def test_demo_program(self):
-        result = LunaVM().run("SET A 7\\nSET B -2\\nADD A B\\nPRINT A\\nK2 A\\nPRINT A\\nHALT")
+        result = LunaVM().run("SET A 7\nSET B -2\nADD A B\nPRINT A\nK2 A\nPRINT A\nHALT")
         self.assertEqual(result.output, ["5.0", "-5.0"])
 
     def test_loop_is_bounded(self):
         with self.assertRaises(AssemblyError):
-            LunaVM(max_steps=8).run("LOOP:\\nJMP LOOP\\nHALT")
+            LunaVM(max_steps=8).run("LOOP:\nJMP LOOP\nHALT")
 
     def test_requires_halt(self):
         with self.assertRaises(AssemblyError):
