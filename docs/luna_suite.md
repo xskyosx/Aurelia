@@ -1,53 +1,66 @@
 # LUNA Systems Suite
 
-LUNA OS programs are being integrated as a modular, offline-first suite inside
-AURÉLIA. This milestone adds four independent modules and one Mission Control
-health/self-check entry point.
+LUNA is an offline-first suite integrated into AURÉLIA.
 
 ## Modules
 
-- **013 Symbol Lab** (luna_suite.symbols): reversible starter pair table:
-  00 -> 0, 01 -> 1, 10 -> 3; 11 is reserved. Odd-length inputs and unknown
-  symbols fail explicitly. The historical vector
-  01101011011110 -> 0301030330 is preserved as a reference only; it is not
-  falsely described as output from the starter table.
-- **LUNA Assembly** (luna_suite.assembly): deterministic A-H register VM with
-  SET, MOV, ADD, SUB, MUL, K2, CMP, JMP, JZ, JNZ, PRINT, and HALT. It has a
-  configurable instruction ceiling and no eval, imports, filesystem, network,
-  or device instructions.
-- **Project Eternity Memory** (luna_suite.continuity): local JSON event ledger
-  with append-only hash-chained create/edit/soft-delete history, integrity
-  verification, and rotating backups. It is readable JSON, NOT encrypted.
-  Keep the data file in a private directory; review before sharing.
-- **Embodiment Bridge** (luna_suite.embodiment): stable adapter boundary with
-  simulated sensor/display responses. Hardware connection and actuation remain
-  disabled; this milestone does not activate cameras, microphones, motors, or
-  other devices.
+- **013 Symbol Lab** (`luna_suite.symbols`): reversible starter pair table:
+  `00 -> 0`, `01 -> 1`, `10 -> 3`; `11` is reserved. The historical
+  vector `01101011011110 -> 0301030330` is reference-only, not claimed as
+  output from the starter table.
+- **LUNA Assembly** (`luna_suite.assembly`): deterministic A-H register VM
+  with bounded execution and no filesystem, network, import, or device instructions.
+- **Project Eternity Memory** (`luna_suite.continuity`): local append-only
+  hash-chained event ledger, now encrypted at rest.
+- **Embodiment Bridge** (`luna_suite.embodiment`): simulation only; no hardware
+  connection or actuation.
+- **Host System Monitor** (`luna_suite.system_monitor`): read-only host
+  metrics; unavailable readings are reported honestly.
 
-- **Host System Monitor** (luna_suite.system_monitor): read-only Linux CPU utilization, memory, and kernel-exposed thermal-zone readings. Unsupported or unavailable metrics are reported as unavailable; the module never controls hardware. These host metrics are separate from UG-013 virtual CPU simulation metrics.\n\n## Mission Control
+## Project Eternity encryption
 
-Run:
+The complete event ledger (including titles, text, tags, and timestamps) is
+encrypted with **AES-256-GCM**. A fresh random 16-byte salt and 12-byte nonce
+are generated for every write. A 256-bit key is derived from a passphrase using
+scrypt (N=32768, r=8, p=1). The authenticated-encryption tag detects wrong
+passphrases and modified ciphertext. The JSON envelope exposes only format and
+cryptographic parameters plus salt, nonce, and ciphertext.
 
-    python -m luna_suite.mission_control
+The passphrase is never written to disk by the library. Keep it in a password
+manager; loss of the passphrase means the encrypted memories cannot be recovered.
+There is no password reset or recovery backdoor. Backups are encrypted copies.
+Files are created with owner-only permissions where supported. Encryption does
+not protect data while the account is unlocked, from malware running as that
+account, or from an already-compromised device. Do not use a passphrase from
+another account or reuse a login password.
 
-Run tests:
+The ledger API requires an explicit passphrase:
 
-    python -m unittest discover -s tests
+```python
+from getpass import getpass
+from pathlib import Path
+from luna_suite.continuity import ContinuityLedger
 
-Mission Control reports module readiness, privacy boundaries, and a self-check.
-All modules are usable independently and do not require network access or
-third-party dependencies.
+phrase = getpass("Unlock Project Eternity: ")
+memory = ContinuityLedger(
+    Path.home() / ".local/share/aurelia/eternity.enc.json",
+    phrase,
+)
+print(memory.verify_file())
+```
 
-## Next hardening milestones
+The Python object holds the passphrase only for its lifetime. Close the
+application/session to release it; command-line unlock prompts are per run.
+Legacy plaintext ledgers are rejected rather than silently rewritten. Export
+and migration must be an explicit future operation; keep any old plaintext
+file private until securely migrated.
 
-1. Add an explicit export/import format and schema migration tests.
-2. Add encryption-at-rest with a user-controlled key and recovery plan before
-   storing sensitive data.
-3. Add a signed module manifest and capability/permission registry.
-4. Add CPU and memory profiling to Mission Control, clearly labeling simulated
-   metrics separately from host-device telemetry.
-5. Add optional, permission-scoped hardware adapters only after a threat model,
-   consent flow, and fail-safe behavior are reviewed.
+## Mission Control and tests
 
-The UG-013 virtual CPU remains its own educational simulator. Its simulated
-registers and steps are not the phone's physical CPU utilization or temperature.
+Run `python -m luna_suite.mission_control` for health and self-check output.
+Run `python -m unittest discover -s tests -v` for the test suite.
+On Debian, install the runtime crypto binding with `sudo apt install
+python3-cryptography`.
+
+The suite does not require network access. Hardware access and actuation remain
+disabled.
