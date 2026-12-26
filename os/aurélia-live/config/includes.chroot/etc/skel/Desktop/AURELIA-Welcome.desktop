@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Welcome to AURÉLIA
+Comment=Read the AURÉLIA OS live image welcome message
+Exec=/bin/sh /usr/local/bin/aurelia-welcome
+Icon=help-about
+Terminal=true
+Categories=System;

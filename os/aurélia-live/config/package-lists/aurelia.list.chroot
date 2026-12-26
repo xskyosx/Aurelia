@@ -1,0 +1,22 @@
+# Boot and live-session foundation
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+
+# Desktop and basic usability
+task-xfce-desktop
+xfce4-terminal
+lightdm
+network-manager
+network-manager-gnome
+firefox-esr
+
+# Firmware, fonts, and basic administration
+firmware-linux-free
+sudo
+ca-certificates
+curl
+less
+vim-tiny
+fonts-dejavu

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+printf '\n'
+printf '  A U R É L I A   O S\n'
+printf '  VM foundation · amd64 · Debian stable\n'
+printf '\n'
+printf '  This is a live development image. Changes may not persist\n'
+printf '  after shutdown. No disk installation or repartitioning is\n'
+printf '  performed automatically.\n'
+printf '\n'
+printf '  Project: https://github.com/xskyosx/Aurelia\n'
+printf '\n'
