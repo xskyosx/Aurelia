@@ -83,3 +83,7 @@ Omit `-enable-kvm` if host virtualization support is unavailable.
 
 The build currently tracks Debian's `stable` suite. Before a tagged release,
 pin a specific Debian codename and record the package manifest and checksums.
+
+## Android / Limbo test target
+
+For the Samsung Galaxy Z Fold5 running Limbo 6.0.1-x86, see [LIMBO-FOLD5.md](LIMBO-FOLD5.md) for a conservative software-emulation profile. The amd64 guest runs under x86 emulation; performance will be slower than native virtualization. The ISO build itself remains an amd64 image.
