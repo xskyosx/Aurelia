@@ -31,6 +31,20 @@ jobs:
             isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
             mtools dosfstools
 
+      # Provide a complete local ISOLINUX theme. The live-build binary
+      # stage copies this directory into its chroot as /root/isolinux.
+      - name: Stage ISOLINUX theme for live-build
+        run: |
+          BOOTLOADERS=/usr/share/live/build/bootloaders
+          test -f "$BOOTLOADERS/isolinux/isolinux.bin"
+          test -f "$BOOTLOADERS/syslinux_common/vesamenu.c32"
+          mkdir -p os/aurélia-live/config/bootloaders/isolinux
+          cp -a "$BOOTLOADERS/isolinux/." os/aurélia-live/config/bootloaders/isolinux/
+          cp -a "$BOOTLOADERS/syslinux_common/." os/aurélia-live/config/bootloaders/isolinux/
+          test -f os/aurélia-live/config/bootloaders/isolinux/isolinux.bin
+          test -f os/aurélia-live/config/bootloaders/isolinux/vesamenu.c32
+          ls -l os/aurélia-live/config/bootloaders/isolinux
+
       # Ubuntu's packaged live-build still looks for Contents indexes at the
       # suite root. Debian publishes them under the main component directory.
       - name: Fix live-build Debian Contents index path
