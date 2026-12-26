@@ -42,5 +42,16 @@ lb config \
   --mirror-binary http://deb.debian.org/debian \
   --archive-areas "main contrib non-free-firmware"
 
+# lb config can reset live-build's temporary bootloader staging directory.
+# Stage these files after configuration so lb_binary_syslinux can find them.
+ISOLINUX_BIN="$(dpkg -L isolinux | awk '/\/isolinux\.bin$/ {print; exit}')"
+VESAMENU="$(dpkg -L syslinux-common | awk '/\/vesamenu\.c32$/ {print; exit}')"
+test -n "$ISOLINUX_BIN"
+test -n "$VESAMENU"
+mkdir -p /root/isolinux
+cp "$ISOLINUX_BIN" /root/isolinux/isolinux.bin
+cp "$VESAMENU" /root/isolinux/vesamenu.c32
+ls -l /root/isolinux
+
 lb build
 printf '\nBuild complete. Look for the generated *.iso in: %s\n' "$ROOT"
