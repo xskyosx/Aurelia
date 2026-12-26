@@ -3,6 +3,7 @@ syslinux-utils
 live-boot
 live-config
 live-config-systemd
+user-setup
 systemd-sysv
 
 # Desktop and basic usability
