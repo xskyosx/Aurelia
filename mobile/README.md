@@ -1,17 +1,18 @@
 # AURÉLIA OS — Fold5 Edition
 
-Obsidian launcher foundation for the Samsung Galaxy Z Fold5 (SM-F946U).
+Obsidian launcher experience for the Samsung Galaxy Z Fold5 (SM-F946U).
 
-This is an Android launcher application layered over the existing Samsung firmware. It is **not** a bootable ROM, replacement kernel, or Odin-flashable package. The US carrier variant's locked bootloader remains untouched.
+This is an Android launcher layered over Samsung firmware, **not** a bootable ROM, replacement kernel, or Odin-flashable package. It leaves the bootloader, firmware, recovery, and Knox untouched.
 
-## First milestone
+## Obsidian experience
 
-- Native Kotlin + Jetpack Compose launcher
-- HOME role entry so Android can offer AURÉLIA as the default Home app
-- Adaptive app grid for cover and inner display widths
-- Installed-app discovery through launcher-intent package visibility
-- Obsidian palette: near-black surfaces, silver typography, restrained blue accents
-- No root, accessibility service, device-admin, or privileged permissions
+- Adaptive Compose home layout for the Fold5 cover and inner displays.
+- Live clock and date, subtle starfield/aurora artwork, glass-like panels, and the Obsidian palette.
+- Luna companion card and quick shortcuts to Camera, Display, Network, and Android Settings.
+- Installed-app library with real app icons, search, and Social / Media / Tools filters.
+- AURÉLIA Studio bottom sheet with Ice, Violet, and Mint accent lights plus Aurora, Midnight, and Nebula wallpaper moods.
+- System shortcut links for display, notifications, battery, privacy, and Android Settings.
+- No root, accessibility service, device-admin, or privileged permissions.
 
 ## Build
 
@@ -22,7 +23,7 @@ cd mobile/android
 gradle assembleDebug
 ```
 
-APK output: `app/build/outputs/apk/debug/app-debug.apk`
+APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Install with:
 
@@ -34,8 +35,8 @@ Then press Home and choose **AURÉLIA OS**. Android may offer “Always” to ma
 
 ## Fold5 notes
 
-The layout adapts to the available window width, so it reflows between the narrow cover screen and wide inner display. Samsung's One UI taskbar, edge panels, status/navigation bars, lock screen, Settings, and privileged system surfaces remain Samsung-controlled. Later milestones can add AURÉLIA Gallery, Files, theme assets, and Luna assistant modules as separate APKs.
+The layout reflows according to the available window width. Samsung still controls the lock screen, status/navigation bars, taskbar, edge panels, Settings internals, and privileged system surfaces. A launcher cannot replace those protected One UI components without platform-level privileges.
 
-## Safety
+## Safety and privacy
 
-The launcher does not alter boot partitions, firmware, Knox state, bootloader state, or recovery. It does not request broad package visibility; it queries only activities that declare the standard launcher intent.
+The launcher does not modify boot partitions, firmware, Knox state, bootloader state, or recovery. It queries only activities that declare the standard launcher intent. App names and icons are read locally from Android's PackageManager.
