@@ -29,7 +29,7 @@ jobs:
           sudo apt-get install -y \
             live-build debootstrap debian-archive-keyring squashfs-tools xorriso \
             isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
-            mtools dosfstools
+            mtools dosfstools cpio
 
       # Provide a complete local ISOLINUX theme. The live-build binary
       # stage copies this directory into its chroot as /root/isolinux.
@@ -49,6 +49,12 @@ jobs:
           test -s "$DEST/isolinux.bin"
           test -s "$DEST/vesamenu.c32"
           ls -la "$DEST"
+          # Debian-mode live-build expects a bootlogo cpio archive even
+          # though only Ubuntu mode normally creates it. Supply an empty
+          # archive; the build script extracts it and regenerates the theme.
+          (cd "$DEST" && printf '.\\n' | cpio -o -H newc > bootlogo)
+          test -s "$DEST/bootlogo"
+          file "$DEST/bootlogo"
 
       # Ubuntu's packaged live-build still looks for Contents indexes at the
       # suite root. Debian publishes them under the main component directory.
