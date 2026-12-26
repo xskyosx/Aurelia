@@ -25,3 +25,4 @@ fonts-dejavu
 python3-cryptography
 python3-tk
 python3-pil
+python3-cairosvg\nlibrsvg2-common\n
