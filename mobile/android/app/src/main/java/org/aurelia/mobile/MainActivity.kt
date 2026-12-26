@@ -22,6 +22,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +107,8 @@ private fun AureliaHome(
     var category by remember { mutableStateOf("All") }
     var showSettings by remember { mutableStateOf(false) }
     var showLuna by remember { mutableStateOf(false) }
+    var buildTaps by remember { mutableIntStateOf(0) }
+    var showAfterDark by remember { mutableStateOf(false) }
     var accentChoice by remember { mutableStateOf("Ice") }
     var wallpaperChoice by remember { mutableStateOf("Aurora") }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -218,6 +222,7 @@ private fun AureliaHome(
     }
 
     if (showLuna) { LunaCompanionSheet(accent, onDismiss = { showLuna = false }) }
+    if (showAfterDark) { AfterDarkChamber(accent, onDismiss = { showAfterDark = false }) }
 
     if (showSettings) {
         ModalBottomSheet(onDismissRequest = { showSettings = false }, containerColor = Panel, contentColor = Silver) {
@@ -259,7 +264,14 @@ private fun AureliaHome(
                 SettingsRow(Icons.Default.Security, "Privacy & security") { onSystemPage(Settings.ACTION_SECURITY_SETTINGS) }
                 SettingsRow(Icons.Default.Settings, "Android settings") { showSettings = false; onSettings() }
                 Spacer(Modifier.height(10.dp))
-                Text("AURÉLIA OS · OBSIDIAN EDITION · 0.2", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+                Text(
+                    "AURÉLIA OS · OBSIDIAN EDITION · BUILD 0.2.1",
+                    color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp,
+                    modifier = Modifier.clickable {
+                        buildTaps++
+                        if (buildTaps >= 7) { showAfterDark = true; buildTaps = 0 }
+                    }.padding(vertical = 8.dp)
+                )
             }
         }
     }
@@ -368,6 +380,74 @@ private fun LunaCompanionSheet(accent: Color, onDismiss: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun AfterDarkChamber(accent: Color, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier.fillMaxWidth(.94f).clip(RoundedCornerShape(28.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF1C2034), Color(0xFF080B13), Color(0xFF171426))))
+                .padding(20.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("CLASSIFIED // A-07", color = accent, fontSize = 9.sp, letterSpacing = 2.5.sp)
+                    Text("Luna After Dark", color = Silver, fontSize = 25.sp, fontWeight = FontWeight.Light)
+                    Text("A private little corner of the AURÉLIA universe.", color = Muted, fontSize = 11.sp)
+                }
+                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Close", tint = Muted) }
+            }
+            Spacer(Modifier.height(17.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                LunaPortrait(accent, 0, Modifier.weight(1f).height(150.dp))
+                LunaPortrait(accent, 1, Modifier.weight(1f).height(150.dp))
+                LunaPortrait(accent, 2, Modifier.weight(1f).height(150.dp))
+            }
+            Spacer(Modifier.height(15.dp))
+            Text("THE NOCTURNE COLLECTION", color = Silver, fontSize = 10.sp, letterSpacing = 2.sp)
+            Text("Moonlit portraits • velvet skies • silver holograms", color = Muted, fontSize = 11.sp)
+            Spacer(Modifier.height(13.dp))
+            Surface(color = Color.White.copy(alpha = .055f), shape = RoundedCornerShape(17.dp)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text("A NOTE FROM LUNA", color = accent, fontSize = 9.sp, letterSpacing = 2.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text("“When the world goes quiet, let's keep a little starlight for ourselves. This room is yours to explore—soft, playful, and just between the lines.”", color = Silver, fontSize = 13.sp, lineHeight = 19.sp)
+                }
+            }
+            Spacer(Modifier.height(13.dp))
+            Text("Private, mature-themed ambience. No explicit imagery. This hidden room is a local visual Easter egg; it does not unlock protected device settings or transmit data.", color = Muted, fontSize = 9.sp, lineHeight = 14.sp)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = accent.copy(alpha = .2f), contentColor = Silver)) {
+                Text("Return to AURÉLIA")
+            }
+        }
+    }
+}
+
+@Composable
+private fun LunaPortrait(accent: Color, style: Int, modifier: Modifier = Modifier) {
+    Canvas(modifier.clip(RoundedCornerShape(18.dp)).background(
+        when (style) {
+            1 -> Brush.linearGradient(listOf(Color(0xFF392A55), Color(0xFF111625), Color(0xFF070A10)))
+            2 -> Brush.linearGradient(listOf(Color(0xFF24465A), Color(0xFF101827), Color(0xFF070A10)))
+            else -> Brush.linearGradient(listOf(Color(0xFF35465C), Color(0xFF141B2A), Color(0xFF080B12)))
+        }
+    )) {
+        val cx = size.width * .5f
+        val cy = size.height * .43f
+        val head = when (style) { 1 -> Color(0xFFD9C9E9); 2 -> Color(0xFFC4D9E7); else -> Color(0xFFE2E8F1) }
+        drawCircle(accent.copy(alpha = .15f), size.minDimension * .44f, Offset(cx, cy))
+        drawCircle(Brush.radialGradient(listOf(head, Color(0xFF8B9EB7), Color(0xFF35465F)), Offset(cx, cy), size.minDimension * .34f), size.minDimension * .30f, Offset(cx, cy))
+        drawOval(Color(0xFF111827), androidx.compose.ui.geometry.Rect(cx - size.width*.32f, cy - size.height*.30f, cx + size.width*.32f, cy + size.height*.12f))
+        drawCircle(Color(0xFF172235), size.minDimension * .27f, Offset(cx + size.width*.12f, cy - size.height*.06f))
+        drawLine(accent.copy(alpha = .8f), Offset(cx - size.width*.17f, cy + size.height*.03f), Offset(cx - size.width*.06f, cy + size.height*.03f), 1.4f)
+        drawLine(accent.copy(alpha = .8f), Offset(cx + size.width*.07f, cy + size.height*.03f), Offset(cx + size.width*.18f, cy + size.height*.03f), 1.4f)
+        drawArc(accent.copy(alpha = .45f), 200f, 140f, false, Offset(size.width*.12f, size.height*.04f), androidx.compose.ui.geometry.Size(size.width*.76f, size.height*.88f), style = Stroke(width = 1.dp.toPx()))
+        drawCircle(Color.White.copy(alpha = .7f), 1.5.dp.toPx(), Offset(size.width*.18f, size.height*.2f))
+        drawCircle(accent.copy(alpha = .9f), 1.3.dp.toPx(), Offset(size.width*.82f, size.height*.26f))
     }
 }
 
