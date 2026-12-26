@@ -8,7 +8,9 @@ This is an Android launcher layered over Samsung firmware, **not** a bootable RO
 
 - Adaptive Compose home layout for the Fold5 cover and inner displays.
 - Live clock and date, subtle starfield/aurora artwork, glass-like panels, and the Obsidian palette.
-- Luna companion card and quick shortcuts to Camera, Display, Network, and Android Settings.
+- Luna companion room with an original moonlit vector avatar, in-app message bubbles, and a Fold-aware presentation.
+- Offline companion prototype with clearly labelled local responses; live AI is not enabled and requires a secure provider connection.
+- Quick shortcuts to Camera, Display, Network, and Android Settings.
 - Installed-app library with real app icons, search, and Social / Media / Tools filters.
 - AURÉLIA Studio bottom sheet with Ice, Violet, and Mint accent lights plus Aurora, Midnight, and Nebula wallpaper moods.
 - System shortcut links for display, notifications, battery, privacy, and Android Settings.
@@ -23,7 +25,9 @@ cd mobile/android
 gradle assembleDebug
 ```
 
-APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+APK output: `app/build/outputs/apk/debug/app-debug.apk` (version 0.2.0).
+
+The Luna chat prototype currently keeps messages in the active screen session only; it does not upload chat content or claim to be connected to a live model.
 
 Install with:
 
