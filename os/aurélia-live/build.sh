@@ -27,7 +27,9 @@ lb config \
   --binary-images iso-hybrid \
   --mirror-bootstrap http://deb.debian.org/debian \
   --mirror-chroot http://deb.debian.org/debian \
+  --mirror-chroot-security http://security.debian.org/debian-security \
   --mirror-binary http://deb.debian.org/debian \
+  --mirror-binary-security http://security.debian.org/debian-security \
   --archive-areas "main contrib non-free-firmware"
 
 lb build
