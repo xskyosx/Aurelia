@@ -20,19 +20,21 @@ iso="${isos[0]}"
 [[ -s "$iso" ]] || fail "ISO is empty: $iso"
 pass "single non-empty ISO: $iso"
 
+# xorriso's -find requires an explicit -exec action; -print is not a
+# supported find action and causes xorriso to exit with status 5.
 list_iso() {
-  xorriso -indev "$iso" -find / -name "$1" -print 2>/dev/null
+  xorriso -indev "$iso" -find / -name "$1" -exec echo 2>/dev/null
 }
 
-filesystem="$(list_iso filesystem.squashfs)"
+filesystem="$(list_iso filesystem.squashfs)" || fail "xorriso could not search the ISO for filesystem.squashfs"
 [[ -n "$filesystem" ]] || fail "live root filesystem (filesystem.squashfs) is missing"
 pass "live root filesystem present"
 
-kernel="$(list_iso vmlinuz)"
+kernel="$(list_iso vmlinuz)" || fail "xorriso could not search the ISO for vmlinuz"
 [[ -n "$kernel" ]] || fail "Linux kernel (vmlinuz) is missing"
 pass "Linux kernel present"
 
-initrd="$(list_iso initrd.img)"
+initrd="$(list_iso initrd.img)" || fail "xorriso could not search the ISO for initrd.img"
 [[ -n "$initrd" ]] || fail "initramfs (initrd.img) is missing"
 pass "initramfs present"
 
