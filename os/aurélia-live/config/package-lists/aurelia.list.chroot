@@ -3,6 +3,8 @@ live-boot
 live-config
 live-config-systemd
 systemd-sysv
+!live-config-sysvinit
+!sysvinit-core
 
 # Desktop and basic usability
 task-xfce-desktop
