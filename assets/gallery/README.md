@@ -1,6 +1,6 @@
 # AURÉLIA Gallery assets
 
-Place image files (JPG, JPEG, PNG, WEBP, BMP, or GIF) in this directory to
+Place image files (JPG, JPEG, PNG, WEBP, BMP, GIF, or SVG) in this directory to
 include them in the live image. The build copies this directory to
 /usr/share/backgrounds/aurelia.
 
