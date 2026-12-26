@@ -45,3 +45,19 @@ The adapter expects an OpenAI-compatible /chat/completions endpoint. The provide
 4. Add UI and voice clients after validating the command-line core.
 
 This is an initial software integration, not a physical spacecraft controller, autonomous-agent guarantee, consciousness claim, or proof of K2 physical hypotheses.
+
+
+## LUNA desktop application
+
+The live image includes a Tk desktop client launched from the XFCE application menu
+or desktop shortcut as **LUNA Assistant**. It offers three explicit modes:
+
+- Offline rules: deterministic responses; no model and no network.
+- Local model: an OpenAI-compatible inference server bound to loopback.
+- Hosted API: an OpenAI-compatible provider configured in the Settings window.
+
+The API key is held only in the running GUI process, is not written to a settings
+file, and is cleared from the app's references when the window closes. Hosted
+requests send the conversation text to the configured provider. A bounded
+in-memory conversation context is used; the desktop client does not persist chats.
+The UI does not expose shell, filesystem, browser, or arbitrary tool execution.
