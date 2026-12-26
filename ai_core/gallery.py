@@ -2,7 +2,9 @@
 import os
 import subprocess
 import tkinter as tk
-from pathlib import Path\nfrom io import BytesIO\nimport cairosvg
+from pathlib import Path
+from io import BytesIO
+import cairosvg
 from tkinter import messagebox, ttk
 
 from PIL import Image, ImageTk
