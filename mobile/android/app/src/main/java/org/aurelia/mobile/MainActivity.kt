@@ -441,7 +441,7 @@ private fun LunaPortrait(accent: Color, style: Int, modifier: Modifier = Modifie
         val head = when (style) { 1 -> Color(0xFFD9C9E9); 2 -> Color(0xFFC4D9E7); else -> Color(0xFFE2E8F1) }
         drawCircle(accent.copy(alpha = .15f), size.minDimension * .44f, Offset(cx, cy))
         drawCircle(Brush.radialGradient(listOf(head, Color(0xFF8B9EB7), Color(0xFF35465F)), Offset(cx, cy), size.minDimension * .34f), size.minDimension * .30f, Offset(cx, cy))
-        drawOval(Color(0xFF111827), androidx.compose.ui.geometry.Rect(cx - size.width*.32f, cy - size.height*.30f, cx + size.width*.32f, cy + size.height*.12f))
+        drawRoundRect(Color(0xFF111827), topLeft = Offset(cx - size.width*.32f, cy - size.height*.30f), size = androidx.compose.ui.geometry.Size(size.width*.64f, size.height*.42f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width*.25f))
         drawCircle(Color(0xFF172235), size.minDimension * .27f, Offset(cx + size.width*.12f, cy - size.height*.06f))
         drawLine(accent.copy(alpha = .8f), Offset(cx - size.width*.17f, cy + size.height*.03f), Offset(cx - size.width*.06f, cy + size.height*.03f), 1.4f)
         drawLine(accent.copy(alpha = .8f), Offset(cx + size.width*.07f, cy + size.height*.03f), Offset(cx + size.width*.18f, cy + size.height*.03f), 1.4f)
