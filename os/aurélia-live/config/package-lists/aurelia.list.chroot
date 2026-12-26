@@ -1,4 +1,5 @@
 # Boot and live-session foundation
+syslinux-utils
 live-boot
 live-config
 live-config-systemd
