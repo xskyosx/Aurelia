@@ -25,5 +25,7 @@ fonts-dejavu
 python3-cryptography
 python3-tk
 python3-pil
-python3-cairosvg\nlibrsvg2-common\n
+python3-cairosvg
+librsvg2-common
+
 # SVG rendering support for the bundled AURÉLIA Gallery artwork.
