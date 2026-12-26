@@ -1,8 +1,8 @@
 package org.aurelia.mobile
 
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -32,12 +32,14 @@ private val Silver = Color(0xFFE6EDF5)
 private val Muted = Color(0xFF8996A8)
 private val Blue = Color(0xFF75B8E8)
 
-data class LaunchableApp(val label: String, val packageName: String, val icon: android.graphics.drawable.Drawable)
+data class LaunchableApp(val label: String, val packageName: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { AureliaHome(::launchApp, ::loadApps) }
+        setContent { AureliaHome(::launchApp, ::loadApps) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        } }
     }
 
     private fun launchApp(packageName: String) {
@@ -46,11 +48,11 @@ class MainActivity : ComponentActivity() {
 
     private fun loadApps(): List<LaunchableApp> {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        return packageManager.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+        return packageManager.queryIntentActivities(intent, 0)
             .mapNotNull { info ->
                 val pkg = info.activityInfo.packageName
                 if (pkg == packageName) null else LaunchableApp(
-                    info.loadLabel(packageManager).toString(), pkg, info.loadIcon(packageManager)
+                    info.loadLabel(packageManager).toString(), pkg
                 )
             }
             .distinctBy { it.packageName }
@@ -59,7 +61,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AureliaHome(onLaunch: (String) -> Unit, loadApps: () -> List<LaunchableApp>) {
+private fun AureliaHome(
+    onLaunch: (String) -> Unit,
+    loadApps: () -> List<LaunchableApp>,
+    onSettings: () -> Unit
+) {
     var apps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
     var search by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { apps = loadApps() }
@@ -137,11 +143,7 @@ private fun AureliaHome(onLaunch: (String) -> Unit, loadApps: () -> List<Launcha
                         ) {
                             Surface(shape = RoundedCornerShape(19.dp), color = Panel, modifier = Modifier.size(58.dp)) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    androidx.compose.foundation.Image(
-                                        painter = androidx.compose.ui.graphics.painter.rememberDrawablePainter(app.icon),
-                                        contentDescription = app.label,
-                                        modifier = Modifier.size(34.dp)
-                                    )
+                                    Text(app.label.take(1).uppercase(), color = Blue, fontSize = 24.sp, fontWeight = FontWeight.Light)
                                 }
                             }
                             Spacer(Modifier.height(7.dp))
@@ -156,9 +158,7 @@ private fun AureliaHome(onLaunch: (String) -> Unit, loadApps: () -> List<Launcha
                 ) {
                     DockItem(Icons.Default.Home, "Home", true) { search = "" }
                     DockItem(Icons.Default.Apps, "Apps", false) { search = "" }
-                    DockItem(Icons.Default.Settings, "Settings", false) {
-                        startSettings()
-                    }
+                    DockItem(Icons.Default.Settings, "Settings", false, onSettings)
                 }
             }
         }
@@ -173,5 +173,3 @@ private fun DockItem(icon: ImageVector, label: String, selected: Boolean, onClic
         Text(label, color = if (selected) Silver else Muted, fontSize = 10.sp)
     }
 }
-
-private fun startSettings() { /* Intentionally no privileged settings changes in launcher alpha. */ }
