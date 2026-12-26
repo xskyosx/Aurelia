@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +8,8 @@ from luna_suite.continuity import ContinuityLedger
 from luna_suite.embodiment import EmbodimentBridge
 from luna_suite.mission_control import self_check
 from luna_suite.symbols import SymbolError, decode, encode, reference_vector
+
+TEST_PASSPHRASE = "test-only-passphrase-013"
 
 
 class SymbolLabTests(unittest.TestCase):
@@ -38,7 +41,7 @@ class AssemblyTests(unittest.TestCase):
 class ContinuityTests(unittest.TestCase):
     def test_add_edit_delete_and_verify(self):
         with tempfile.TemporaryDirectory() as folder:
-            ledger = ContinuityLedger(Path(folder) / "continuity.json")
+            ledger = ContinuityLedger(Path(folder) / "continuity.enc.json", TEST_PASSPHRASE)
             item = ledger.add("first", "hello", tags=["demo"])
             ledger.edit(item, text="updated")
             self.assertEqual(ledger.list()[0]["text"], "updated")
@@ -46,14 +49,27 @@ class ContinuityTests(unittest.TestCase):
             self.assertEqual(ledger.list(), [])
             self.assertTrue(ledger.verify_file()["valid"])
 
+    def test_plaintext_is_not_written_and_wrong_password_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "continuity.enc.json"
+            ledger = ContinuityLedger(path, TEST_PASSPHRASE)
+            ledger.add("classified title", "private memory contents")
+            raw = path.read_text(encoding="utf-8")
+            self.assertNotIn("classified title", raw)
+            self.assertNotIn("private memory contents", raw)
+            with self.assertRaisesRegex(ValueError, "wrong passphrase"):
+                ContinuityLedger(path, "another-test-passphrase").list()
+
     def test_tampering_is_detected(self):
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "continuity.json"
-            ledger = ContinuityLedger(path)
+            path = Path(folder) / "continuity.enc.json"
+            ledger = ContinuityLedger(path, TEST_PASSPHRASE)
             ledger.add("first", "hello")
-            content = path.read_text(encoding="utf-8").replace("hello", "tampered")
-            path.write_text(content, encoding="utf-8")
-            self.assertFalse(ledger.verify_file()["valid"])
+            envelope = json.loads(path.read_text(encoding="utf-8"))
+            envelope["ciphertext"] = envelope["ciphertext"][:-4] + "AAAA"
+            path.write_text(json.dumps(envelope), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "wrong passphrase"):
+                ledger.verify_file()
 
 
 class EmbodimentTests(unittest.TestCase):
