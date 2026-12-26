@@ -1,5 +1,6 @@
 package org.aurelia.mobile
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
@@ -31,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,6 +103,8 @@ private fun AureliaHome(
     onSettings: () -> Unit,
     onSystemPage: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("aurelia_preferences", Context.MODE_PRIVATE) }
     var apps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
     var search by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf("Home") }
@@ -109,9 +113,13 @@ private fun AureliaHome(
     var showLuna by remember { mutableStateOf(false) }
     var buildTaps by remember { mutableIntStateOf(0) }
     var showAfterDark by remember { mutableStateOf(false) }
-    var accentChoice by remember { mutableStateOf("Ice") }
-    var wallpaperChoice by remember { mutableStateOf("Aurora") }
+    var accentChoice by remember { mutableStateOf(preferences.getString("accent", "Ice") ?: "Ice") }
+    var wallpaperChoice by remember { mutableStateOf(preferences.getString("wallpaper", "Aurora") ?: "Aurora") }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(accentChoice, wallpaperChoice) {
+        preferences.edit().putString("accent", accentChoice).putString("wallpaper", wallpaperChoice).apply()
+    }
 
     LaunchedEffect(Unit) {
         apps = loadApps()
@@ -265,7 +273,7 @@ private fun AureliaHome(
                 SettingsRow(Icons.Default.Settings, "Android settings") { showSettings = false; onSettings() }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "AURÉLIA OS · OBSIDIAN EDITION · BUILD 0.2.1",
+                    "AURÉLIA OS · OBSIDIAN EDITION · BUILD 0.4.0",
                     color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp,
                     modifier = Modifier.clickable {
                         buildTaps++
