@@ -12,8 +12,8 @@ android {
         applicationId = "org.aurelia.mobile"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     // Keep Java and Kotlin bytecode targets aligned for Kotlin's JVM validation.
