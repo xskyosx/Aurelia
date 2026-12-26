@@ -13,7 +13,7 @@ This is an Android launcher layered over Samsung firmware, **not** a bootable RO
 - Hidden Luna After Dark developer Easter egg: tap the AURÉLIA build label seven times in AURÉLIA Studio to reveal the private nocturne portrait room. It contains non-explicit mature ambience and local vector artwork.
 - Quick shortcuts to Camera, Display, Network, and Android Settings.
 - Installed-app library with real app icons, search, and Social / Media / Tools filters.
-- AURÉLIA Studio bottom sheet with Ice, Violet, and Mint accent lights plus Aurora, Midnight, and Nebula wallpaper moods.
+- Clearly labelled AURÉLIA Studio button on the home screen, with Ice, Violet, and Mint accent lights plus Aurora, Midnight, and Nebula illustrated wallpaper moods.
 - System shortcut links for display, notifications, battery, privacy, and Android Settings.
 - No root, accessibility service, device-admin, or privileged permissions.
 
@@ -26,7 +26,7 @@ cd mobile/android
 gradle assembleDebug
 ```
 
-APK output: `app/build/outputs/apk/debug/app-debug.apk` (version 0.2.1).
+APK output: `app/build/outputs/apk/debug/app-debug.apk` (version 0.3.0).
 
 The Luna chat prototype currently keeps messages in the active screen session only; it does not upload chat content or claim to be connected to a live model.
 
