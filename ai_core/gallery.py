@@ -2,12 +2,12 @@
 import os
 import subprocess
 import tkinter as tk
-from pathlib import Path
+from pathlib import Path\nfrom io import BytesIO\nimport cairosvg
 from tkinter import messagebox, ttk
 
 from PIL import Image, ImageTk
 
-EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif"}
+EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".svg"}
 
 
 class AureliaGallery:
