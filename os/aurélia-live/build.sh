@@ -23,12 +23,16 @@ fi
 # still generates the obsolete stable/updates security suite, so disable its
 # automatic security source and add the current trixie-security suite through
 # config/archives/debian-security.list.chroot instead.
+#
+# Disable APT recommendations: live-config's optional SysVinit recommendation
+# otherwise pulls in live-config-sysvinit alongside our systemd live session.
 lb config \
   --ignore-system-defaults \
   --mode debian \
   --initramfs live-boot \
   --distribution trixie \
   --security false \
+  --apt-recommends false \
   --architectures amd64 \
   --linux-packages linux-image \
   --binary-images iso-hybrid \
