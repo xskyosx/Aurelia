@@ -31,6 +31,18 @@ jobs:
             isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin \
             mtools dosfstools
 
+      # Ubuntu's packaged live-build still looks for Contents indexes at the
+      # suite root. Debian publishes them under the main component directory.
+      - name: Fix live-build Debian Contents index path
+        run: |
+          LIVE_BUILD_SCRIPT=/usr/lib/live/build/lb_chroot_linux-image
+          test -f "$LIVE_BUILD_SCRIPT"
+          sudo sed -i \
+            -e 's|/dists/${LB_PARENT_DISTRIBUTION}/Contents-|/dists/${LB_PARENT_DISTRIBUTION}/main/Contents-|g' \
+            -e 's|/dists/${LB_DISTRIBUTION}/Contents-|/dists/${LB_DISTRIBUTION}/main/Contents-|g' \
+            "$LIVE_BUILD_SCRIPT"
+          grep -n 'main/Contents-' "$LIVE_BUILD_SCRIPT"
+
       - name: Build AURÉLIA OS live ISO
         working-directory: os/aurélia-live
         run: |
