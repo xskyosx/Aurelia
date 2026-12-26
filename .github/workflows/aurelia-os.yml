@@ -35,7 +35,7 @@ jobs:
         working-directory: os/aurélia-live
         run: |
           chmod +x build.sh
-          ./build.sh
+          sudo ./build.sh
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
