@@ -52,7 +52,7 @@ jobs:
           # Debian-mode live-build expects a bootlogo cpio archive even
           # though only Ubuntu mode normally creates it. Supply an empty
           # archive; the build script extracts it and regenerates the theme.
-          (cd "$DEST" && printf '.\\n' | cpio -o -H newc > bootlogo)
+          (cd "$DEST" && printf '.\n' | cpio -o -H newc > bootlogo)
           test -s "$DEST/bootlogo"
           file "$DEST/bootlogo"
 
