@@ -19,6 +19,10 @@ if ! command -v lb >/dev/null 2>&1; then
   exit 1
 fi
 
+# The hook must be executable for live-build to run it at the end of the
+# chroot package installation stage.
+chmod +x config/hooks/normal/9999-stage-isolinux.hook.chroot
+
 # Pin Debian 13 (trixie). The Ubuntu-packaged live-build on GitHub runners
 # still generates the obsolete stable/updates security suite, so disable its
 # automatic security source and add the current trixie-security suite through
@@ -41,17 +45,6 @@ lb config \
   --mirror-chroot http://deb.debian.org/debian \
   --mirror-binary http://deb.debian.org/debian \
   --archive-areas "main contrib non-free-firmware"
-
-# lb config can reset live-build's temporary bootloader staging directory.
-# Stage these files after configuration so lb_binary_syslinux can find them.
-ISOLINUX_BIN="$(dpkg -L isolinux | awk '/\/isolinux\.bin$/ {print; exit}')"
-VESAMENU="$(dpkg -L syslinux-common | awk '/\/vesamenu\.c32$/ {print; exit}')"
-test -n "$ISOLINUX_BIN"
-test -n "$VESAMENU"
-mkdir -p /root/isolinux
-cp "$ISOLINUX_BIN" /root/isolinux/isolinux.bin
-cp "$VESAMENU" /root/isolinux/vesamenu.c32
-ls -l /root/isolinux
 
 lb build
 printf '\nBuild complete. Look for the generated *.iso in: %s\n' "$ROOT"
