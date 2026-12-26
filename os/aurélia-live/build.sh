@@ -21,9 +21,12 @@ fi
 
 # Use Debian's moving stable suite for the development image. Pin a codename
 # in this file before publishing a release image for reproducibility.
+# Explicitly select Debian's kernel package so Ubuntu runner defaults cannot
+# leak the Ubuntu-only linux-generic package into the Debian live image.
 lb config \
   --distribution stable \
   --architectures amd64 \
+  --linux-packages linux-image-amd64 \
   --binary-images iso-hybrid \
   --mirror-bootstrap http://deb.debian.org/debian \
   --mirror-chroot http://deb.debian.org/debian \
