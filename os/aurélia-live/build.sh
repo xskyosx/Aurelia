@@ -39,6 +39,17 @@ test -f "$TARGET_AI/__init__.py"
 echo "Bundled LUNA and AURÉLIA AI packages into live filesystem."
 chmod +x "$ROOT/config/includes.chroot/usr/local/bin/luna-assistant"
 chmod +x "$ROOT/config/includes.chroot/usr/local/bin/aurelia-gallery"
+# XFCE requires desktop launchers copied into the user Desktop to be trusted.
+GALLERY_DESKTOP="$ROOT/config/includes.chroot/etc/skel/Desktop/AURELIA-Gallery.desktop"
+GALLERY_MENU="$ROOT/config/includes.chroot/usr/share/applications/aurelia-gallery.desktop"
+for entry in "$GALLERY_DESKTOP" "$GALLERY_MENU"; do
+  if [[ ! -f "$entry" ]]; then
+    echo "AURÉLIA Gallery desktop entry is missing: $entry" >&2
+    exit 1
+  fi
+done
+chmod 0755 "$GALLERY_DESKTOP"
+chmod 0644 "$GALLERY_MENU"
 GALLERY_SOURCE="$ROOT/../../assets/gallery"
 GALLERY_TARGET="$ROOT/config/includes.chroot/usr/share/backgrounds/aurelia"
 mkdir -p "$GALLERY_TARGET"
