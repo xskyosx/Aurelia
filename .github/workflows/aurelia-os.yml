@@ -35,15 +35,20 @@ jobs:
       # stage copies this directory into its chroot as /root/isolinux.
       - name: Stage ISOLINUX theme for live-build
         run: |
-          BOOTLOADERS=/usr/share/live/build/bootloaders
-          test -f "$BOOTLOADERS/isolinux/isolinux.bin"
-          test -f "$BOOTLOADERS/syslinux_common/vesamenu.c32"
-          mkdir -p os/aurélia-live/config/bootloaders/isolinux
-          cp -a "$BOOTLOADERS/isolinux/." os/aurélia-live/config/bootloaders/isolinux/
-          cp -a "$BOOTLOADERS/syslinux_common/." os/aurélia-live/config/bootloaders/isolinux/
-          test -f os/aurélia-live/config/bootloaders/isolinux/isolinux.bin
-          test -f os/aurélia-live/config/bootloaders/isolinux/vesamenu.c32
-          ls -l os/aurélia-live/config/bootloaders/isolinux
+          set -euxo pipefail
+          DEST=os/aurélia-live/config/bootloaders/isolinux
+          ISOLINUX_BIN="$(find /usr -type f -name isolinux.bin -print -quit)"
+          VESAMENU="$(find /usr -type f -name vesamenu.c32 -print -quit)"
+          echo "ISOLINUX_BIN=$ISOLINUX_BIN"
+          echo "VESAMENU=$VESAMENU"
+          test -n "$ISOLINUX_BIN"
+          test -n "$VESAMENU"
+          mkdir -p "$DEST"
+          cp -a "$(dirname "$ISOLINUX_BIN")/." "$DEST/"
+          cp -a "$(dirname "$VESAMENU")/." "$DEST/"
+          test -s "$DEST/isolinux.bin"
+          test -s "$DEST/vesamenu.c32"
+          ls -la "$DEST"
 
       # Ubuntu's packaged live-build still looks for Contents indexes at the
       # suite root. Debian publishes them under the main component directory.
