@@ -21,9 +21,12 @@ fi
 
 # Use Debian's moving stable suite for the development image. Pin a codename
 # in this file before publishing a release image for reproducibility.
-# Explicitly select Debian's kernel package so Ubuntu runner defaults cannot
-# leak the Ubuntu-only linux-generic package into the Debian live image.
+# Ignore Ubuntu runner-wide live-build defaults and explicitly select Debian
+# mode plus Debian's live-boot initramfs and kernel package.
 lb config \
+  --ignore-system-defaults \
+  --mode debian \
+  --initramfs live-boot \
   --distribution stable \
   --architectures amd64 \
   --linux-packages linux-image \
