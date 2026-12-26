@@ -26,7 +26,7 @@ fi
 lb config \
   --distribution stable \
   --architectures amd64 \
-  --linux-packages linux-image-amd64 \
+  --linux-packages linux-image \
   --binary-images iso-hybrid \
   --mirror-bootstrap http://deb.debian.org/debian \
   --mirror-chroot http://deb.debian.org/debian \
