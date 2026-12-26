@@ -3,6 +3,8 @@ live-boot
 live-config
 live-config-systemd
 systemd-sysv
+isolinux
+syslinux-common
 
 # Desktop and basic usability
 task-xfce-desktop
