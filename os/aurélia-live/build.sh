@@ -37,6 +37,7 @@ done
 test -f "$TARGET_SUITE/__init__.py"
 test -f "$TARGET_AI/__init__.py"
 echo "Bundled LUNA and AURÉLIA AI packages into live filesystem."
+chmod +x "$ROOT/config/includes.chroot/usr/local/bin/luna-assistant"
 
 # Pin Debian 13 (trixie). The Ubuntu-packaged live-build on GitHub runners
 # still generates the obsolete stable/updates security suite, so disable its
