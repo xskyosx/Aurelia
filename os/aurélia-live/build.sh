@@ -44,7 +44,7 @@ GALLERY_TARGET="$ROOT/config/includes.chroot/usr/share/backgrounds/aurelia"
 mkdir -p "$GALLERY_TARGET"
 if [[ -d "$GALLERY_SOURCE" ]]; then
   shopt -s nullglob
-  for image in "$GALLERY_SOURCE"/*.jpg "$GALLERY_SOURCE"/*.jpeg "$GALLERY_SOURCE"/*.png "$GALLERY_SOURCE"/*.webp "$GALLERY_SOURCE"/*.bmp "$GALLERY_SOURCE"/*.gif; do
+  for image in "$GALLERY_SOURCE"/*.jpg "$GALLERY_SOURCE"/*.jpeg "$GALLERY_SOURCE"/*.png "$GALLERY_SOURCE"/*.webp "$GALLERY_SOURCE"/*.bmp "$GALLERY_SOURCE"/*.gif "$GALLERY_SOURCE"/*.svg; do
     cp -f "$image" "$GALLERY_TARGET/"
   done
 fi
