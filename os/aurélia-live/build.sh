@@ -24,12 +24,13 @@ fi
 # automatic security source and add the current trixie-security suite through
 # config/archives/debian-security.list.chroot instead.
 #
-# Disable APT recommendations: live-config's optional SysVinit recommendation
-# otherwise pulls in live-config-sysvinit alongside our systemd live session.
+# Explicitly select systemd as live-build's init system so it chooses the
+# matching live-config backend instead of pulling in the SysVinit backend.
 lb config \
   --ignore-system-defaults \
   --mode debian \
   --initramfs live-boot \
+  --initsystem systemd \
   --distribution trixie \
   --security false \
   --apt-recommends false \
