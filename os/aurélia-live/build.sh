@@ -19,23 +19,22 @@ if ! command -v lb >/dev/null 2>&1; then
   exit 1
 fi
 
-# Use Debian's moving stable suite for the development image. Pin a codename
-# in this file before publishing a release image for reproducibility.
-# Ignore Ubuntu runner-wide live-build defaults and explicitly select Debian
-# mode plus Debian's live-boot initramfs and kernel package.
+# Pin Debian 13 (trixie). The Ubuntu-packaged live-build on GitHub runners
+# still generates the obsolete stable/updates security suite, so disable its
+# automatic security source and add the current trixie-security suite through
+# config/archives/debian-security.list.chroot instead.
 lb config \
   --ignore-system-defaults \
   --mode debian \
   --initramfs live-boot \
-  --distribution stable \
+  --distribution trixie \
+  --security false \
   --architectures amd64 \
   --linux-packages linux-image \
   --binary-images iso-hybrid \
   --mirror-bootstrap http://deb.debian.org/debian \
   --mirror-chroot http://deb.debian.org/debian \
-  --mirror-chroot-security http://security.debian.org/debian-security \
   --mirror-binary http://deb.debian.org/debian \
-  --mirror-binary-security http://security.debian.org/debian-security \
   --archive-areas "main contrib non-free-firmware"
 
 lb build
