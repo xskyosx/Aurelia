@@ -19,6 +19,21 @@ if ! command -v lb >/dev/null 2>&1; then
   exit 1
 fi
 
+# Bundle the LUNA Python package into the live filesystem. The source lives
+# at the repository root; live-build only includes files under includes.chroot.
+SOURCE_SUITE="$ROOT/../../luna_suite"
+TARGET_SUITE="$ROOT/config/includes.chroot/opt/aurelia/luna_suite"
+if [[ ! -f "$SOURCE_SUITE/mission_control.py" ]]; then
+  echo "LUNA source package not found at: $SOURCE_SUITE" >&2
+  exit 1
+fi
+mkdir -p "$(dirname "$TARGET_SUITE")"
+rm -rf "$TARGET_SUITE"
+cp -a "$SOURCE_SUITE" "$TARGET_SUITE"
+test -f "$TARGET_SUITE/__init__.py"
+test -f "$TARGET_SUITE/mission_control.py"
+echo "Bundled LUNA suite into live filesystem."
+
 # Pin Debian 13 (trixie). The Ubuntu-packaged live-build on GitHub runners
 # still generates the obsolete stable/updates security suite, so disable its
 # automatic security source and add the current trixie-security suite through
