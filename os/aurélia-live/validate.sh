@@ -23,6 +23,9 @@ pass "LUNA and AI core source packages"
 
 [[ -f config/includes.chroot/usr/local/bin/luna-assistant ]] || fail "luna-assistant launcher is missing"
 [[ -f config/includes.chroot/usr/local/bin/aurelia-gallery ]] || fail "aurelia-gallery launcher is missing"
+[[ -f config/includes.chroot/usr/share/applications/aurelia-gallery.desktop ]] || fail "Gallery applications-menu entry is missing"
+[[ -f config/includes.chroot/etc/skel/Desktop/AURELIA-Gallery.desktop ]] || fail "Gallery desktop shortcut is missing"
+pass "Gallery desktop and applications-menu entries"
 pass "live-session launchers"
 
 packages="config/package-lists/aurelia.list.chroot"
