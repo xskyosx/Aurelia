@@ -53,8 +53,9 @@ evolve without destabilizing the bootable base.
 - [x] Existing Debian live-build configuration
 - [x] AURÉLIA/LUNA launchers included in the live filesystem
 - [x] CI preflight checks for required source and package configuration
-- [ ] CI ISO build completes and artifact is published
+- [x] CI ISO build completes and artifact is published (workflow run #81)
 - [ ] Boot smoke test under QEMU/UEFI and QEMU/BIOS
+- [ ] Verify the live desktop and AURÉLIA/LUNA launchers in a VM
 
 ### A1 — Desktop identity
 - [ ] Consistent Obsidian/violet theme and wallpaper
@@ -83,6 +84,8 @@ cd os/aurélia-live
 ./validate.sh
 sudo ./build.sh
 ```
+
+For the first virtual-machine boot, see [the Limbo testing guide](LIMBO-TESTING.md).
 
 The resulting ISO should be treated as experimental until it has booted
 successfully in both BIOS and UEFI virtual machines and its desktop launchers
