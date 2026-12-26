@@ -13,16 +13,17 @@ def status():
     bridge = EmbodimentBridge()
     return {
         "suite": "LUNA Systems Suite",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "modules": {
             "013_symbol_lab": "ready",
             "luna_assembly": "ready",
-            "project_eternity_memory": "ready",
+            "project_eternity_memory": "encrypted-at-rest",
             "embodiment_bridge": bridge.health()["mode"].lower(),
         },
         "hardware": bridge.health(),
         "privacy": {
-            "memory": "local file; readable JSON; not encrypted",
+            "memory": "local AES-256-GCM encrypted file; passphrase never stored",
+            "key_derivation": "scrypt with per-file random salt",
             "network": "not used by suite modules",
             "device_access": "disabled by default",
         },
@@ -39,9 +40,9 @@ def self_check():
     bridge = EmbodimentBridge()
     checks["bridge_safe_default"] = not bridge.health()["hardware_connected"] and not bridge.health()["actuation_enabled"]
     with tempfile.TemporaryDirectory(prefix="aurelia-luna-") as folder:
-        ledger = ContinuityLedger(Path(folder) / "continuity.json")
+        ledger = ContinuityLedger(Path(folder) / "continuity.enc.json", "self-check-only-passphrase")
         memory_id = ledger.add("self-check", "temporary test record", tags=["test"])
-        checks["continuity_round_trip"] = ledger.list()[0]["id"] == memory_id and ledger.verify_file()["valid"]
+        checks["encrypted_memory_round_trip"] = ledger.list()[0]["id"] == memory_id and ledger.verify_file()["valid"]
     return {"passed": all(checks.values()), "checks": checks}
 
 
