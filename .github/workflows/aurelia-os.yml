@@ -43,19 +43,6 @@ jobs:
             "$LIVE_BUILD_SCRIPT"
           grep -n 'main/Contents-' "$LIVE_BUILD_SCRIPT"
 
-      # The Ubuntu live-build package expects these BIOS boot files in
-      # /root/isolinux, while the Debian packages install them under /usr/lib.
-      - name: Stage ISOLINUX boot files for live-build
-        run: |
-          ISOLINUX_BIN="$(dpkg -L isolinux | awk '/\/isolinux\.bin$/ {print; exit}')"
-          VESAMENU="$(dpkg -L syslinux-common | awk '/\/vesamenu\.c32$/ {print; exit}')"
-          test -n "$ISOLINUX_BIN"
-          test -n "$VESAMENU"
-          sudo mkdir -p /root/isolinux
-          sudo cp "$ISOLINUX_BIN" /root/isolinux/isolinux.bin
-          sudo cp "$VESAMENU" /root/isolinux/vesamenu.c32
-          sudo ls -l /root/isolinux
-
       - name: Build AURÉLIA OS live ISO
         working-directory: os/aurélia-live
         run: |
