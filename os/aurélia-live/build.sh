@@ -38,6 +38,15 @@ test -f "$TARGET_SUITE/__init__.py"
 test -f "$TARGET_AI/__init__.py"
 echo "Bundled LUNA and AURÉLIA AI packages into live filesystem."
 chmod +x "$ROOT/config/includes.chroot/usr/local/bin/luna-assistant"
+chmod +x "$ROOT/config/includes.chroot/usr/local/bin/aurelia-gallery"
+GALLERY_SOURCE="$ROOT/../../assets/gallery"
+GALLERY_TARGET="$ROOT/config/includes.chroot/usr/share/backgrounds/aurelia"
+mkdir -p "$GALLERY_TARGET"
+if [[ -d "$GALLERY_SOURCE" ]]; then
+  find "$GALLERY_SOURCE" -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.gif' \\) -exec cp -f {} "$GALLERY_TARGET/" \\;
+fi
+
+chmod +x "$ROOT/config/includes.chroot/usr/local/bin/luna-assistant"
 
 # Pin Debian 13 (trixie). The Ubuntu-packaged live-build on GitHub runners
 # still generates the obsolete stable/updates security suite, so disable its
