@@ -22,3 +22,4 @@ curl
 less
 vim-tiny
 fonts-dejavu
+python3-cryptography
