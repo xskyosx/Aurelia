@@ -164,7 +164,7 @@ private fun AureliaHome(
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     QuickTile(Icons.Default.CameraAlt, "Camera", Modifier.weight(1f), accent) { onSystemPage("android.media.action.IMAGE_CAPTURE") }
-                    QuickTile(Icons.Default.CalendarMonth, "Calendar", Modifier.weight(1f), accent) { onSystemPage("android.intent.action.MAIN") }
+                    QuickTile(Icons.Default.DisplaySettings, "Display", Modifier.weight(1f), accent) { onSystemPage(Settings.ACTION_DISPLAY_SETTINGS) }
                     QuickTile(Icons.Default.Tune, "Controls", Modifier.weight(1f), accent) { onSystemPage(Settings.ACTION_SETTINGS) }
                     QuickTile(Icons.Default.Wifi, "Network", Modifier.weight(1f), accent) { onSystemPage(Settings.ACTION_WIFI_SETTINGS) }
                 }
