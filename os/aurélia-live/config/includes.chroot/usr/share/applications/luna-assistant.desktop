@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=LUNA Assistant
+Comment=Chat with the AURÉLIA desktop AI companion
+Exec=/usr/local/bin/luna-assistant
+Icon=applications-science
+Terminal=false
+Categories=Utility;Education;
