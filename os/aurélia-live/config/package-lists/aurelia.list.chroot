@@ -24,3 +24,4 @@ vim-tiny
 fonts-dejavu
 python3-cryptography
 python3-tk
+python3-pil
