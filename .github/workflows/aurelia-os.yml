@@ -90,6 +90,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: aurelia-os-amd64-live-iso
-          path: os/aurélia-live/*.iso
+          path: |
+            os/aurélia-live/*.iso
+            os/aurélia-live/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
