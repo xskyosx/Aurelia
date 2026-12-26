@@ -19,10 +19,6 @@ if ! command -v lb >/dev/null 2>&1; then
   exit 1
 fi
 
-# The hook must be executable for live-build to run it at the end of the
-# chroot package installation stage.
-chmod +x config/hooks/normal/9999-stage-isolinux.hook.chroot
-
 # Pin Debian 13 (trixie). The Ubuntu-packaged live-build on GitHub runners
 # still generates the obsolete stable/updates security suite, so disable its
 # automatic security source and add the current trixie-security suite through
