@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+# Debian Live's lb build must run as root. Re-exec through sudo when the
+# caller is an ordinary user (for example, GitHub Actions' hosted runner).
+if [[ "${EUID}" -ne 0 ]]; then
+  if ! command -v sudo >/dev/null 2>&1; then
+    echo "Root privileges are required. Re-run with: sudo $0" >&2
+    exit 1
+  fi
+  exec sudo -- bash "$0" "$@"
+fi
+
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
