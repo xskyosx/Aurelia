@@ -1,7 +1,7 @@
 name: AURÉLIA Mobile APK
 on:
   push:
-    branches: [mobile-fold5-launcher-alpha]
+    branches: [aurelia, mobile-fold5-launcher-alpha]
     paths: ["mobile/**", ".github/workflows/aurelia-mobile.yml"]
   pull_request:
     paths: ["mobile/**", ".github/workflows/aurelia-mobile.yml"]
