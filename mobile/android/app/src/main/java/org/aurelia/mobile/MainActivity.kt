@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AureliaHome(
     onLaunch: (String) -> Unit,
@@ -317,6 +318,7 @@ private fun LunaCard(accent: Color, wide: Boolean, onClick: () -> Unit) {
 }
 
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LunaCompanionSheet(accent: Color, onDismiss: () -> Unit) {
     var message by remember { mutableStateOf("") }
