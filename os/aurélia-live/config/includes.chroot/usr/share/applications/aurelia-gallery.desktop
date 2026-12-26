@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=AURÉLIA Gallery
+Comment=Browse images and choose desktop wallpapers
+Exec=/usr/local/bin/aurelia-gallery
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Graphics;Utility;
