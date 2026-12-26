@@ -54,7 +54,7 @@ jobs:
           sudo mkdir -p /root/isolinux
           sudo cp "$ISOLINUX_BIN" /root/isolinux/isolinux.bin
           sudo cp "$VESAMENU" /root/isolinux/vesamenu.c32
-          ls -l /root/isolinux
+          sudo ls -l /root/isolinux
 
       - name: Build AURÉLIA OS live ISO
         working-directory: os/aurélia-live
