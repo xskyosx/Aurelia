@@ -103,6 +103,7 @@ private fun AureliaHome(
     var selectedTab by remember { mutableStateOf("Home") }
     var category by remember { mutableStateOf("All") }
     var showSettings by remember { mutableStateOf(false) }
+    var showLuna by remember { mutableStateOf(false) }
     var accentChoice by remember { mutableStateOf("Ice") }
     var wallpaperChoice by remember { mutableStateOf("Aurora") }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -160,7 +161,7 @@ private fun AureliaHome(
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                LunaCard(accent, wide)
+                LunaCard(accent, wide) { showLuna = true }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     QuickTile(Icons.Default.CameraAlt, "Camera", Modifier.weight(1f), accent) { onSystemPage("android.media.action.IMAGE_CAPTURE") }
@@ -214,6 +215,8 @@ private fun AureliaHome(
             }
         }
     }
+
+    if (showLuna) { LunaCompanionSheet(accent, onDismiss = { showLuna = false }) }
 
     if (showSettings) {
         ModalBottomSheet(onDismissRequest = { showSettings = false }, containerColor = Panel, contentColor = Silver) {
@@ -291,8 +294,8 @@ private fun Header(accent: Color, onSettings: () -> Unit) {
 }
 
 @Composable
-private fun LunaCard(accent: Color, wide: Boolean) {
-    Surface(color = Panel.copy(alpha = .91f), shape = RoundedCornerShape(22.dp), tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+private fun LunaCard(accent: Color, wide: Boolean, onClick: () -> Unit) {
+    Surface(color = Panel.copy(alpha = .91f), shape = RoundedCornerShape(22.dp), tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = if (wide) 17.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(43.dp).clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(listOf(accent.copy(alpha = .35f), Panel2))), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.AutoAwesome, null, tint = accent, modifier = Modifier.size(22.dp))
@@ -310,6 +313,71 @@ private fun LunaCard(accent: Color, wide: Boolean) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun LunaCompanionSheet(accent: Color, onDismiss: () -> Unit) {
+    var message by remember { mutableStateOf("") }
+    val history = remember { mutableStateListOf("Luna: Welcome to your little corner of the universe. What shall we explore?") }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Panel, contentColor = Silver) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(.88f).padding(horizontal = 20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                LunaAvatar(accent, Modifier.size(58.dp))
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("L U N A", color = Silver, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp)
+                    Text("AURÉLIA companion · offline mode", color = Muted, fontSize = 10.sp)
+                }
+                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, "Close", tint = Muted) }
+            }
+            Spacer(Modifier.height(14.dp))
+            Surface(color = Panel2.copy(alpha = .75f), shape = RoundedCornerShape(16.dp)) {
+                Text("Messages stay on this device in this session. Live AI requires a separately configured secure service connection.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(12.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                history.forEach { line ->
+                    val fromLuna = line.startsWith("Luna:")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (fromLuna) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.Top) {
+                        if (fromLuna) LunaAvatar(accent, Modifier.size(28.dp))
+                        Spacer(Modifier.width(if (fromLuna) 7.dp else 0.dp))
+                        Surface(color = if (fromLuna) Panel2 else accent.copy(alpha = .16f), shape = RoundedCornerShape(16.dp)) {
+                            Text(line.substringAfter(": "), color = Silver, fontSize = 13.sp, modifier = Modifier.widthIn(max = 270.dp).padding(12.dp))
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(value = message, onValueChange = { message = it }, modifier = Modifier.weight(1f),
+                    placeholder = { Text("Message Luna…", color = Muted) }, singleLine = true, shape = RoundedCornerShape(18.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = accent, unfocusedBorderColor = Color(0xFF2A3748), focusedTextColor = Silver, unfocusedTextColor = Silver, cursorColor = accent))
+                Spacer(Modifier.width(8.dp))
+                IconButton(onClick = {
+                    val sent = message.trim()
+                    if (sent.isNotEmpty()) {
+                        history.add("You: $sent")
+                        history.add("Luna: I'm here with you. I can help explore AURÉLIA, organize ideas, or think through your next project. Live open-ended answers need a secure AI connection.")
+                        message = ""
+                    }
+                }, modifier = Modifier.size(48.dp).background(accent.copy(alpha = .18f), CircleShape)) {
+                    Icon(Icons.Default.Send, "Send", tint = accent)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LunaAvatar(accent: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier.clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFF263B56), Color(0xFF090D16))))) {
+        val center = Offset(size.width * .5f, size.height * .48f)
+        drawCircle(accent.copy(alpha = .12f), radius = size.minDimension * .48f, center = center)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFEAF3FF), Color(0xFF8CA9C8), Color(0xFF344A68)), center, size.minDimension * .31f), radius = size.minDimension * .30f, center = center)
+        drawCircle(Color(0xFF172338), radius = size.minDimension * .26f, center = Offset(center.x + size.width * .11f, center.y - size.height * .07f))
+        drawCircle(Color.White.copy(alpha = .85f), radius = size.minDimension * .025f, center = Offset(size.width * .24f, size.height * .25f))
+        drawCircle(accent.copy(alpha = .8f), radius = size.minDimension * .018f, center = Offset(size.width * .76f, size.height * .32f))
     }
 }
 
