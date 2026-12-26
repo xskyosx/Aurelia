@@ -43,10 +43,11 @@ GALLERY_SOURCE="$ROOT/../../assets/gallery"
 GALLERY_TARGET="$ROOT/config/includes.chroot/usr/share/backgrounds/aurelia"
 mkdir -p "$GALLERY_TARGET"
 if [[ -d "$GALLERY_SOURCE" ]]; then
-  find "$GALLERY_SOURCE" -maxdepth 1 -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.bmp' -o -iname '*.gif' \\) -exec cp -f {} "$GALLERY_TARGET/" \\;
+  shopt -s nullglob
+  for image in "$GALLERY_SOURCE"/*.jpg "$GALLERY_SOURCE"/*.jpeg "$GALLERY_SOURCE"/*.png "$GALLERY_SOURCE"/*.webp "$GALLERY_SOURCE"/*.bmp "$GALLERY_SOURCE"/*.gif; do
+    cp -f "$image" "$GALLERY_TARGET/"
+  done
 fi
-
-chmod +x "$ROOT/config/includes.chroot/usr/local/bin/luna-assistant"
 
 # Pin Debian 13 (trixie). The Ubuntu-packaged live-build on GitHub runners
 # still generates the obsolete stable/updates security suite, so disable its
