@@ -23,6 +23,12 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Validate AURÉLIA OS source and live-only safety
+        working-directory: os/aurélia-live
+        run: |
+          chmod +x validate.sh
+          ./validate.sh
+
       - name: Install live-build dependencies
         run: |
           sudo apt-get update
