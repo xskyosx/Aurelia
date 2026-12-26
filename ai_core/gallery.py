@@ -73,7 +73,11 @@ class AureliaGallery:
             return
         for index, path in enumerate(files):
             try:
-                image = Image.open(path).convert("RGB")
+                if path.suffix.lower() == ".svg":
+                    png = cairosvg.svg2png(url=str(path), output_width=380, output_height=260)
+                    image = Image.open(BytesIO(png)).convert("RGB")
+                else:
+                    image = Image.open(path).convert("RGB")
                 image.thumbnail((190, 130))
                 photo = ImageTk.PhotoImage(image)
             except Exception:
