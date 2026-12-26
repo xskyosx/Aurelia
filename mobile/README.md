@@ -10,6 +10,7 @@ This is an Android launcher layered over Samsung firmware, **not** a bootable RO
 - Live clock and date, subtle starfield/aurora artwork, glass-like panels, and the Obsidian palette.
 - Luna companion room with an original moonlit vector avatar, in-app message bubbles, and a Fold-aware presentation.
 - Offline companion prototype with clearly labelled local responses; live AI is not enabled and requires a secure provider connection.
+- Hidden Luna After Dark developer Easter egg: tap the AURÉLIA build label seven times in AURÉLIA Studio to reveal the private nocturne portrait room. It contains non-explicit mature ambience and local vector artwork.
 - Quick shortcuts to Camera, Display, Network, and Android Settings.
 - Installed-app library with real app icons, search, and Social / Media / Tools filters.
 - AURÉLIA Studio bottom sheet with Ice, Violet, and Mint accent lights plus Aurora, Midnight, and Nebula wallpaper moods.
@@ -25,7 +26,7 @@ cd mobile/android
 gradle assembleDebug
 ```
 
-APK output: `app/build/outputs/apk/debug/app-debug.apk` (version 0.2.0).
+APK output: `app/build/outputs/apk/debug/app-debug.apk` (version 0.2.1).
 
 The Luna chat prototype currently keeps messages in the active screen session only; it does not upload chat content or claim to be connected to a live model.
 
