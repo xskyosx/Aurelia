@@ -144,7 +144,7 @@ private fun AureliaHome(
                 }
             )
         ) {
-            AuroraArtwork(Modifier.fillMaxSize(), accent)
+            AuroraArtwork(Modifier.fillMaxSize(), accent, wallpaperChoice)
             val wide = maxWidth > 600.dp
             Column(
                 Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
@@ -278,18 +278,36 @@ private fun AureliaHome(
 }
 
 @Composable
-private fun AuroraArtwork(modifier: Modifier, accent: Color) {
+private fun AuroraArtwork(modifier: Modifier, accent: Color, wallpaper: String) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .17f), Color.Transparent), Offset(w * .82f, h * .18f), w * .62f), radius = w * .62f, center = Offset(w * .82f, h * .18f))
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF536DAB).copy(alpha = .12f), Color.Transparent), Offset(w * .08f, h * .62f), w * .5f), radius = w * .5f, center = Offset(w * .08f, h * .62f))
-        for (i in 0..34) {
+        val glow = when (wallpaper) {
+            "Nebula" -> Color(0xFFB58BFA)
+            "Midnight" -> Color(0xFF91A5C8)
+            else -> accent
+        }
+        val second = when (wallpaper) {
+            "Nebula" -> Color(0xFF5279C8)
+            "Midnight" -> Color(0xFF34445F)
+            else -> Color(0xFF4A9BC4)
+        }
+        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = .24f), Color.Transparent), Offset(w * .82f, h * .18f), w * .72f), radius = w * .72f, center = Offset(w * .82f, h * .18f))
+        drawCircle(Brush.radialGradient(listOf(second.copy(alpha = .19f), Color.Transparent), Offset(w * .08f, h * .62f), w * .62f), radius = w * .62f, center = Offset(w * .08f, h * .62f))
+        if (wallpaper == "Nebula") {
+            drawCircle(glow.copy(alpha = .08f), radius = w * .42f, center = Offset(w * .78f, h * .47f))
+            drawCircle(second.copy(alpha = .10f), radius = w * .29f, center = Offset(w * .18f, h * .72f))
+        } else if (wallpaper == "Midnight") {
+            drawCircle(glow.copy(alpha = .10f), radius = w * .31f, center = Offset(w * .76f, h * .24f), style = Stroke(width = 2.dp.toPx()))
+            drawCircle(glow.copy(alpha = .06f), radius = w * .39f, center = Offset(w * .76f, h * .24f), style = Stroke(width = 1.dp.toPx()))
+        } else {
+            drawCircle(glow.copy(alpha = .08f), radius = w * .30f, center = Offset(w * .92f, h * .34f), style = Stroke(width = 1.dp.toPx()))
+        }
+        for (i in 0..54) {
             val x = ((i * 97) % 997) / 997f * w
             val y = ((i * 173) % 991) / 991f * h
-            drawCircle(Color.White.copy(alpha = if (i % 4 == 0) .28f else .10f), radius = if (i % 4 == 0) 1.7f else 1f, center = Offset(x, y))
+            drawCircle(Color.White.copy(alpha = if (i % 4 == 0) .34f else .13f), radius = if (i % 4 == 0) 1.8f else 1f, center = Offset(x, y))
         }
-        drawCircle(accent.copy(alpha = .08f), radius = w * .30f, center = Offset(w * .92f, h * .34f), style = Stroke(width = 1.dp.toPx()))
     }
 }
 
@@ -300,8 +318,12 @@ private fun Header(accent: Color, onSettings: () -> Unit) {
             Text("A U R É L I A", color = Silver, fontSize = 13.sp, letterSpacing = 4.sp, fontWeight = FontWeight.SemiBold)
             Text("O B S I D I A N   /   F O L D", color = Muted, fontSize = 8.sp, letterSpacing = 1.2.sp)
         }
-        Surface(shape = CircleShape, color = Panel2.copy(alpha = .9f), modifier = Modifier.clickable(onClick = onSettings)) {
-            Icon(Icons.Default.Tune, "Customize AURÉLIA", tint = accent, modifier = Modifier.padding(11.dp).size(19.dp))
+        Surface(shape = RoundedCornerShape(14.dp), color = Panel2.copy(alpha = .96f), modifier = Modifier.clickable(onClick = onSettings)) {
+            Row(Modifier.padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Tune, null, tint = accent, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("STUDIO", color = Silver, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
