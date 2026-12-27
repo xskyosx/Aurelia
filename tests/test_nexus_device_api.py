@@ -1,4 +1,4 @@
-import pytest
+import unittest
 
 from nexus.device_api import (
     AdapterRegistry,
@@ -23,33 +23,35 @@ def descriptor(device_id="demo-stage"):
     )
 
 
-def test_simulation_adapter_never_claims_physical_io():
-    adapter = SimulationAdapter(descriptor())
-    assert adapter.self_test()["physical_io"] is False
-    result = adapter.simulate({"action": "move", "target_mm": 2.0})
-    assert result["accepted"] is True
-    assert result["physical_io"] is False
-    assert result["provenance"] == "synthetic"
+class DeviceApiTests(unittest.TestCase):
+    def test_simulation_adapter_never_claims_physical_io(self):
+        adapter = SimulationAdapter(descriptor())
+        self.assertIs(adapter.self_test()["physical_io"], False)
+        result = adapter.simulate({"action": "move", "target_mm": 2.0})
+        self.assertIs(result["accepted"], True)
+        self.assertIs(result["physical_io"], False)
+        self.assertEqual(result["provenance"], "synthetic")
 
+    def test_registry_lists_simulated_devices(self):
+        registry = AdapterRegistry()
+        adapter = SimulationAdapter(descriptor())
+        registry.register(adapter)
+        self.assertIs(registry.get("demo-stage"), adapter)
+        self.assertEqual(registry.inventory()[0].model, "VirtualStage")
 
-def test_registry_lists_simulated_devices():
-    registry = AdapterRegistry()
-    adapter = SimulationAdapter(descriptor())
-    registry.register(adapter)
-    assert registry.get("demo-stage") is adapter
-    assert registry.inventory()[0].model == "VirtualStage"
+    def test_registry_rejects_physical_mode(self):
+        class UnsafeAdapter(SimulationAdapter):
+            mode = Mode.PHYSICAL
 
+        with self.assertRaises(PermissionError):
+            AdapterRegistry().register(UnsafeAdapter(descriptor("real-device")))
 
-def test_registry_rejects_physical_mode():
-    class UnsafeAdapter(SimulationAdapter):
-        mode = Mode.PHYSICAL
-
-    with pytest.raises(PermissionError):
-        AdapterRegistry().register(UnsafeAdapter(descriptor("real-device")))
-
-
-def test_registry_rejects_duplicate_ids():
-    registry = AdapterRegistry()
-    registry.register(SimulationAdapter(descriptor()))
-    with pytest.raises(ValueError, match="duplicate"):
+    def test_registry_rejects_duplicate_ids(self):
+        registry = AdapterRegistry()
         registry.register(SimulationAdapter(descriptor()))
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            registry.register(SimulationAdapter(descriptor()))
+
+
+if __name__ == "__main__":
+    unittest.main()
