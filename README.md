@@ -4,7 +4,9 @@ AURÉLIA is an offline-first assistant and virtual laboratory. The default
 runtime is API-key-free and attempts a local model server before falling back
 to a deterministic rules-only assistant.
 
-See the [scientific knowledge ledger guide](docs/knowledge_ledger.md) for an offline, evidence-labeled research journal.\n\nSee [the offline AI guide](docs/offline_ai.md) for local model setup,
+See the [scientific knowledge ledger guide](docs/knowledge_ledger.md) for an offline, evidence-labeled research journal.
+
+See [the offline AI guide](docs/offline_ai.md) for local model setup,
 [the local memory guide](docs/local_memory.md) for opt-in persistent
 conversation memory, and [the device learning guide](docs/offline_device_learning.md)
 for permission-gated camera, microphone, and file handling.
@@ -14,3 +16,11 @@ physical CPU. Synthetic experiments are software simulations, not physical
 measurements.
 
 See the [LUNA Systems Suite guide](docs/luna_suite.md) for the integrated 013 Symbol Lab, bounded LUNA Assembly VM, Project Eternity local memory ledger, simulation-only Embodiment Bridge, and Mission Control self-check, and read-only host CPU/memory telemetry.
+
+## Unified platform
+
+The [AURÉLIA NEXUS integration program](docs/nexus/README.md) brings the existing
+AURÉLIA, UG-013/MHC, LUNA, science simulations, Hippocratia research concepts,
+and machine-adapter architecture into one governed workspace. NEXUS v0.1 is
+simulation-first and documents its safety boundaries, hardware reference
+schematics, prototype plan, and project integration register.
