@@ -8,7 +8,7 @@ class K2CodecTests(unittest.TestCase):
     def test_all_byte_values_round_trip(self):
         data = bytes(range(256)); self.assertEqual(decode_bytes(encode_bytes(data)), data)
     def test_source_round_trip_exact(self):
-        source = 'def k2():\\n    return "013"\\n'
+        source = 'def k2():\n    return "013"\n'
         self.assertEqual(decode_source(encode_source(source)), source)
     def test_checksum_detects_corruption(self):
         symbols = encode_source("print('K2')"); replacement = "0" if symbols[-1] != "0" else "1"
