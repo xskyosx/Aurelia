@@ -26,7 +26,7 @@ def build_signal(symbols: str, slot_ms: int = 250, sample_rate: int = 8000) -> d
         "audio_channel": "frequency-coded sine tone; low default amplitude", "events": events}
 
 def write_signal_json(plan: dict, path: str | Path) -> None:
-    Path(path).write_text(json.dumps(plan, indent=2) + "\\n", encoding="utf-8")
+    Path(path).write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
 
 def write_light_csv(plan: dict, path: str | Path) -> None:
     with Path(path).open("w", newline="", encoding="utf-8") as handle:
