@@ -17,7 +17,7 @@ On Debian/Ubuntu: `sudo apt install clang llvm`.
 ## Assemble
 
 ```bash
-python3 -m k2_signal.toolchain assemble examples/hello.s --arch arm64 --out build/hello-aarch64.o
+python3 -m k2_signal.toolchain assemble examples/k2_add_aarch64.s --arch arm64 --out build/hello-aarch64.o
 ```
 
 The output is a relocatable object file. Linking it into an executable is a
