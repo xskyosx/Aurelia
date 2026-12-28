@@ -1,5 +1,6 @@
 "$schema" = "https://open-api.netlify.com/netlify.schema.json"
 
-# The website is the static page in site/. There is no build step.
+# The website is plain static files in site/. The rest of the repository
+# (Python, Android and Debian sources) is not published.
 [build]
   publish = "site"
