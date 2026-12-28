@@ -1,0 +1,5 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# The website is the static page in site/. There is no build step.
+[build]
+  publish = "site"
