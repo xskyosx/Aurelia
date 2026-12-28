@@ -1,6 +1,7 @@
 package org.aurelia.k2demo;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.media.AudioTrack;
@@ -95,6 +96,17 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lampParams = new LinearLayout.LayoutParams(-1, dp(86));
         lampParams.topMargin = dp(12);
         root.addView(lampView, lampParams);
+
+        Button fullScreen = button("OPEN FULL-SCREEN SIGNAL LAB");
+        root.addView(fullScreen);
+        fullScreen.setOnClickListener(v -> {
+            if (symbols.isEmpty()) encode();
+            if (!symbols.isEmpty()) {
+                Intent intent = new Intent(this, FullscreenSignalActivity.class);
+                intent.putExtra("symbols", symbols);
+                startActivity(intent);
+            }
+        });
 
         Button play = button("PLAY SLOW SIGNAL");
         root.addView(play);
