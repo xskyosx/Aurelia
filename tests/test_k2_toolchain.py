@@ -6,7 +6,7 @@ from k2_signal.toolchain import decode_binary, encode_binary
 
 class K2BinaryTransportTests(unittest.TestCase):
     def test_round_trip_all_architecture_tags(self):
-        payload = bytes(range(256)) + b"\x00AURÉLIA\xff"
+        payload = bytes(range(256)) + b"\\x00" + "AURÉLIA".encode("utf-8") + b"\\xff"
         for arch in ("arm64", "x86_64", "riscv64"):
             with self.subTest(arch=arch):
                 symbols = encode_binary(payload, arch)
