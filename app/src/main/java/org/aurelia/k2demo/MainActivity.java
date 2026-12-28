@@ -261,16 +261,28 @@ public class MainActivity extends Activity {
              ZipInputStream zip = new ZipInputStream(raw)) {
             if (zip == null) return "";
             ZipEntry entry;
-            while ((entry = zip.getNextEntry()) != null && count < 40) {
+            long expandedBudget = 8L * 1024L * 1024L;
+            byte[] drain = new byte[8192];
+            while ((entry = zip.getNextEntry()) != null && count < 40 && expandedBudget > 0) {
                 result.append(entry.isDirectory() ? "[DIR] " : "[FILE] ")
                     .append(entry.getName());
                 if (entry.getSize() >= 0) result.append("  •  ").append(entry.getSize()).append(" bytes");
                 result.append('\n');
                 count++;
-                zip.closeEntry();
+                int read;
+                while ((read = zip.read(drain)) != -1) {
+                    expandedBudget -= read;
+                    if (expandedBudget <= 0) {
+                        result.append("… entry scan stopped at the 8 MiB safety budget.");
+                        break;
+                    }
+                }
+                if (expandedBudget > 0) zip.closeEntry();
+                else break;
             }
             if (count == 0) result.append("(No readable entries; archive may be unsupported or damaged.)");
             else if (count == 40) result.append("… listing capped at 40 entries.");
+            else if (expandedBudget <= 0) result.append("\nArchive inspection capped to limit decompression.");
         } catch (Exception e) {
             result.append("Could not list entries: ").append(e.getMessage());
         }
