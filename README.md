@@ -17,6 +17,8 @@ measurements.
 
 See the [LUNA Systems Suite guide](docs/luna_suite.md) for the integrated 013 Symbol Lab, bounded LUNA Assembly VM, Project Eternity local memory ledger, simulation-only Embodiment Bridge, and Mission Control self-check, and read-only host CPU/memory telemetry.
 
+See the [local browser bridge guide](docs/offline_web_bridge.md) to connect the deployed Command Center to the Python assistant running on your own device. The bridge binds only to loopback and requires an explicit browser-origin allowlist.
+
 ## Unified platform
 
 The [AURÉLIA NEXUS integration program](docs/nexus/README.md) brings the existing
