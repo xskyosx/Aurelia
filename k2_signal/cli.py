@@ -17,7 +17,7 @@ def main() -> None:
     if args.command == "encode":
         source = args.source.read_text(encoding="utf-8"); symbols = encode_source(source)
         args.out.mkdir(parents=True, exist_ok=True)
-        (args.out / "source.013").write_text(symbols + "\\n", encoding="ascii")
+        (args.out / "source.013").write_text(symbols + "\n", encoding="ascii")
         plan = build_signal(symbols, slot_ms=args.slot_ms)
         write_signal_json(plan, args.out / "signal-plan.json")
         write_light_csv(plan, args.out / "light-events.csv")
