@@ -3,7 +3,8 @@ package org.aurelia.k2demo;
 import android.app.Activity;
 import android.graphics.Color;
 import android.media.AudioManager;
-import android.media.ToneGenerator;
+import android.media.AudioTrack;
+import android.media.AudioFormat;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -32,13 +33,12 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int playIndex = 0;
     private boolean playing = false;
-    private ToneGenerator tone;
+    private AudioTrack activeTrack;
     private final int[] levels = {Color.rgb(18, 23, 34), Color.rgb(74, 94, 122), Color.rgb(130, 157, 190)};
     private final int[] frequencies = {440, 554, 659};
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 18);
         buildUi();
     }
 
@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
         int trit = c == '0' ? 0 : c == '1' ? 1 : 2;
         lampView.setText("●  " + c + "     " + (playIndex + 1) + " / " + symbols.length());
         lampView.setBackgroundColor(levels[trit]);
-        if (audioCheck.isChecked()) tone.startTone(ToneGenerator.TONE_PROP_BEEP, 150);
+        if (audioCheck.isChecked()) playTone(frequencies[trit]);
         playIndex++;
         handler.postDelayed(this::tick, 250);
     }
@@ -157,7 +157,31 @@ public class MainActivity extends Activity {
         handler.removeCallbacksAndMessages(null);
         lampView.setText("●  SIGNAL IDLE");
         lampView.setBackgroundColor(levels[0]);
-        if (tone != null) tone.stopTone();
+        if (activeTrack != null) { try { activeTrack.stop(); } catch (Exception ignored) {} activeTrack.release(); activeTrack = null; }
+    }
+
+    private void playTone(int frequency) {
+        if (activeTrack != null) { try { activeTrack.stop(); } catch (Exception ignored) {} activeTrack.release(); }
+        final int sampleRate = 8000;
+        final int count = 1200;
+        short[] samples = new short[count];
+        for (int i = 0; i < count; i++) {
+            double envelope = Math.min(1.0, Math.min(i / 80.0, (count - i) / 100.0));
+            samples[i] = (short)(Math.sin(2.0 * Math.PI * frequency * i / sampleRate) * 2200 * envelope);
+        }
+        AudioTrack track = new AudioTrack(AudioManager.STREAM_MUSIC, sampleRate,
+                AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
+                count * 2, AudioTrack.MODE_STATIC);
+        activeTrack = track;
+        track.write(samples, 0, samples.length);
+        track.play();
+        handler.postDelayed(() -> {
+            if (activeTrack == track) {
+                try { track.stop(); } catch (Exception ignored) {}
+                track.release();
+                activeTrack = null;
+            }
+        }, 180);
     }
 
     private String encodeSource(String source) {
@@ -236,5 +260,5 @@ public class MainActivity extends Activity {
     private View gap(int h) { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(h))); return v; }
     private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
 
-    @Override protected void onDestroy() { stopPlayback(); if (tone != null) tone.release(); super.onDestroy(); }
+    @Override protected void onDestroy() { stopPlayback(); super.onDestroy(); }
 }
