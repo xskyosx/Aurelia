@@ -17,7 +17,9 @@ from ai_core.runtime import build_core
 MAX_BODY_BYTES = 16 * 1024
 DEFAULT_ORIGINS = {
     "https://deploy-preview-14--aurelia-pjs7.netlify.app",
+    "https://deploy-preview-15--aurelia-pjs7.netlify.app",
     "https://www.aureliapjs7netlify.forum",
+    "https://aureliapjs7netlify.forum",
     "https://aurelia-pjs7.netlify.app",
     "http://localhost:8000",
     "http://127.0.0.1:8000",
