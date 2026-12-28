@@ -1,0 +1,36 @@
+name: K2 Multi-Architecture Toolchain
+
+on:
+  push:
+    branches: [feat/k2-multi-arch-assembler]
+  pull_request:
+    branches: [aurelia]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  toolchain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LLVM toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang llvm
+      - name: Run K2B/013 transport tests
+        run: python3 -m unittest discover -s tests -p 'test_k2_toolchain.py' -v
+      - name: Assemble and disassemble all supported architectures
+        run: |
+          set -e
+          for arch in arm64 x86_64 riscv64; do
+            python3 -m k2_signal.toolchain assemble "examples/k2_add_${arch}.s" --arch "${arch}" --out "build/k2_add_${arch}.o"
+            python3 -m k2_signal.toolchain disassemble "build/k2_add_${arch}.o" --arch "${arch}" --out "build/k2_add_${arch}.txt"
+            test -s "build/k2_add_${arch}.txt"
+          done
+      - name: Verify exact binary round trip
+        run: |
+          python3 -m k2_signal.toolchain encode-binary build/k2_add_arm64.o --arch arm64 --out build/k2_add_arm64.013
+          python3 -m k2_signal.toolchain decode-binary build/k2_add_arm64.013 --out build/k2_add_arm64-restored.o
+          cmp build/k2_add_arm64.o build/k2_add_arm64-restored.o
