@@ -2,6 +2,14 @@ package org.aurelia.k2demo;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.security.MessageDigest;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.media.AudioTrack;
@@ -30,6 +38,8 @@ public class MainActivity extends Activity {
     private EditText sourceInput;
     private TextView streamView, statusView, lampView;
     private CheckBox audioCheck;
+    private TextView importInfo;
+    private static final int PICK_FILE = 7013;
     private String symbols = "";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int playIndex = 0;
@@ -72,6 +82,14 @@ public class MainActivity extends Activity {
         Button encode = button("ENCODE SOURCE");
         root.addView(encode);
         encode.setOnClickListener(v -> encode());
+
+        Button importFile = button("IMPORT FILE  •  DOCUMENT / ZIP / ISO / MEDIA");
+        root.addView(importFile);
+        importFile.setOnClickListener(v -> openFilePicker());
+        importInfo = text("No file imported yet.", 12, 0xFFB6C4D8, false);
+        importInfo.setBackgroundColor(0xFF1B2638);
+        importInfo.setPadding(dp(12), dp(12), dp(12), dp(12));
+        root.addView(importInfo);
 
         root.addView(text("013 SYMBOL STREAM", 12, 0xFF8FA9C8, true));
         streamView = text("Your encoded stream will appear here.", 13, 0xFFE4ECF7, false);
@@ -120,6 +138,149 @@ public class MainActivity extends Activity {
         root.addView(gap(12));
         root.addView(text("Protocol: K2 frame + version + payload length + CRC32. Each byte becomes six base-3 symbols (0, 1, 3). Playback uses slow screen-level changes; audio is optional. This is a data-encoding demo, not a mind-programming system.", 12, 0xFF8794A8, false));
         setContentView(scroll);
+    }
+
+
+    private void openFilePicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false);
+        startActivityForResult(intent, PICK_FILE);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PICK_FILE || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        new Thread(() -> inspectImportedFile(uri)).start();
+    }
+
+    private void inspectImportedFile(Uri uri) {
+        String name = "unnamed";
+        String mime = getContentResolver().getType(uri);
+        long declaredSize = -1;
+        try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int ni = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                int si = cursor.getColumnIndex(OpenableColumns.SIZE);
+                if (ni >= 0) name = cursor.getString(ni);
+                if (si >= 0 && !cursor.isNull(si)) declaredSize = cursor.getLong(si);
+            }
+        } catch (Exception ignored) {}
+
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            long bytes = 0;
+            byte[] head = new byte[32774];
+            int headCount = 0;
+            byte[] buffer = new byte[64 * 1024];
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IllegalStateException("Android could not open this file.");
+                int n;
+                while ((n = in.read(buffer)) != -1) {
+                    digest.update(buffer, 0, n);
+                    bytes += n;
+                    if (headCount < head.length) {
+                        int copy = Math.min(n, head.length - headCount);
+                        System.arraycopy(buffer, 0, head, headCount, copy);
+                        headCount += copy;
+                    }
+                }
+            }
+            String kind = detectFileKind(name, mime, head, headCount);
+            String sha = hex(digest.digest());
+            String zipListing = "";
+            if ("ZIP archive".equals(kind)) zipListing = inspectZipEntries(uri);
+            final String fileName = name;
+            final String fileMime = mime == null ? "unknown" : mime;
+            final long actualBytes = bytes;
+            final long expectedBytes = declaredSize;
+            final String fileKind = kind;
+            final String hash = sha;
+            final String entries = zipListing;
+            runOnUiThread(() -> {
+                String info = "Imported: " + fileName + "\nType: " + fileKind +
+                    "\nMIME: " + fileMime + "\nSize: " + actualBytes + " bytes" +
+                    (expectedBytes >= 0 ? " (provider reports " + expectedBytes + ")" : "") +
+                    "\nSHA-256: " + hash +
+                    "\nOriginal preserved via Android document URI. K2 has not modified or executed it.";
+                if (!entries.isEmpty()) info += "\n\nZIP entries (first 40):\n" + entries;
+                importInfo.setText(info);
+                statusView.setText("File inspected successfully. Binary-safe streaming hash complete.");
+                if (isTextLike(fileName, fileMime) && actualBytes <= 1024 * 1024) {
+                    try {
+                        String content;
+                        try (InputStream in = getContentResolver().openInputStream(uri);
+                             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                            if (in == null) throw new IllegalStateException("File unavailable.");
+                            byte[] b = new byte[8192]; int n;
+                            while ((n = in.read(b)) != -1) out.write(b, 0, n);
+                            content = new String(out.toByteArray(), StandardCharsets.UTF_8);
+                        }
+                        sourceInput.setText(content);
+                        statusView.setText("Text file imported into source editor. Encode it when ready.");
+                    } catch (Exception ex) {
+                        statusView.setText("File inspected; text preview unavailable: " + ex.getMessage());
+                    }
+                }
+            });
+        } catch (Exception e) {
+            runOnUiThread(() -> importInfo.setText("Import failed: " + e.getMessage()));
+        }
+    }
+
+    private String detectFileKind(String name, String mime, byte[] h, int n) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (n >= 4 && h[0] == 'P' && h[1] == 'K') return "ZIP archive";
+        if (n >= 32774 && h[32769] == 'C' && h[32770] == 'D' && h[32771] == '0' && h[32772] == '0' && h[32773] == '1') return "ISO-9660 disk image";
+        if (lower.endsWith(".iso")) return "ISO disk image (extension; signature not confirmed)";
+        if (lower.endsWith(".zip") || "application/zip".equals(mime)) return "ZIP archive (extension/MIME; signature not confirmed)";
+        if (lower.endsWith(".pdf") || (n >= 4 && h[0] == '%' && h[1] == 'P' && h[2] == 'D' && h[3] == 'F')) return "PDF document";
+        if (lower.endsWith(".png") || (n >= 8 && (h[0]&255)==137 && h[1]=='P' && h[2]=='N' && h[3]=='G')) return "PNG image";
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || (n >= 3 && (h[0]&255)==255 && (h[1]&255)==216 && (h[2]&255)==255)) return "JPEG image";
+        if (lower.endsWith(".mp3") || (n >= 3 && h[0]=='I' && h[1]=='D' && h[2]=='3')) return "MP3 audio";
+        if (lower.endsWith(".mp4") || lower.endsWith(".m4v")) return "MP4 video/container";
+        if (isTextLike(name, mime)) return "Text / source file";
+        return mime == null ? "Unknown / binary file" : "File (" + mime + ")";
+    }
+
+    private boolean isTextLike(String name, String mime) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        return (mime != null && (mime.startsWith("text/") || mime.equals("application/json") || mime.equals("application/xml"))) ||
+            lower.endsWith(".txt") || lower.endsWith(".py") || lower.endsWith(".java") ||
+            lower.endsWith(".js") || lower.endsWith(".ts") || lower.endsWith(".json") ||
+            lower.endsWith(".xml") || lower.endsWith(".md") || lower.endsWith(".csv") ||
+            lower.endsWith(".html") || lower.endsWith(".css") || lower.endsWith(".sh");
+    }
+
+    private String inspectZipEntries(Uri uri) {
+        StringBuilder result = new StringBuilder();
+        int count = 0;
+        try (InputStream raw = getContentResolver().openInputStream(uri);
+             ZipInputStream zip = new ZipInputStream(raw)) {
+            if (zip == null) return "";
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null && count < 40) {
+                result.append(entry.isDirectory() ? "[DIR] " : "[FILE] ")
+                    .append(entry.getName());
+                if (entry.getSize() >= 0) result.append("  •  ").append(entry.getSize()).append(" bytes");
+                result.append('\n');
+                count++;
+                zip.closeEntry();
+            }
+            if (count == 0) result.append("(No readable entries; archive may be unsupported or damaged.)");
+            else if (count == 40) result.append("… listing capped at 40 entries.");
+        } catch (Exception e) {
+            result.append("Could not list entries: ").append(e.getMessage());
+        }
+        return result.toString();
+    }
+
+    private String hex(byte[] bytes) {
+        StringBuilder s = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) s.append(String.format(Locale.US, "%02x", b & 0xff));
+        return s.toString();
     }
 
     private void encode() {
