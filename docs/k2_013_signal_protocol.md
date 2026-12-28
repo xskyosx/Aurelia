@@ -32,7 +32,7 @@ Evaluate learning separately from codec correctness. Any human study must be vol
 ## Run
 From repository root:
 
-    python3 -m unittest tests.test_k2_signal -v
+    python3 -m unittest discover -s tests -p 'test_k2_signal.py' -v
     python3 -m k2_signal.cli encode examples/k2_demo.py --out k2-output
     python3 -m k2_signal.cli decode k2-output/source.013 --out recovered.py
 
