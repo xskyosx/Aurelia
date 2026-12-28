@@ -104,5 +104,130 @@ python3 -m luna_suite.mission_control</code></pre>
   <a href="https://github.com/xskyosx/Aurelia">Source on GitHub</a>
   <a href="https://github.com/xskyosx/Aurelia/tree/aurelia/docs">Documentation</a>
 </footer>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AURÉLIA: an offline assistant and virtual lab</title>
+  <meta name="description" content="AURÉLIA is an open-source assistant and simulation lab that runs on your own machine, with no API key and no cloud account.">
+  <meta name="theme-color" content="#120c2b">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/marcellus-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top wrap">
+    <a class="name" href="/">AURÉLIA</a>
+    <nav aria-label="Main">
+      <a href="#inside">What’s inside</a>
+      <a href="#run">Run it</a>
+      <a href="https://github.com/xskyosx/Aurelia">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap">
+      <div class="hero-text">
+        <h1>An assistant and a virtual lab that stay on your machine</h1>
+        <p>AURÉLIA works offline and needs no API key. It uses a language model running on your own device, and falls back to a simple rules-only assistant when there isn’t one.</p>
+        <p class="actions">
+          <a class="button" href="#run">Run it locally</a>
+          <a href="https://github.com/xskyosx/Aurelia">Read the source</a>
+        </p>
+      </div>
+      <svg class="window" viewBox="-14 -14 628 814" role="img" aria-label="A pale moon with two rings above a violet tower, seen through a pointed arch window">
+        <defs><clipPath id="arch"><path d="M0 800V300Q20 120 300 0Q580 120 600 300V800Z"/></clipPath></defs>
+        <g clip-path="url(#arch)">
+          <rect width="600" height="800" fill="#100b2c"/>
+          <image href="/gallery/03-celestial-sanctum.svg" x="-770" y="85" width="1422" height="800"/>
+        </g>
+        <path d="M0 800V300Q20 120 300 0Q580 120 600 300V800" fill="none" stroke="#bca0f3" stroke-width="3"/>
+      </svg>
+    </section>
+
+    <section id="inside" class="wrap">
+      <h2>What’s inside</h2>
+      <ul class="parts">
+        <li>
+          <h3>AI core</h3>
+          <p>The conversation runtime. Memory is off until you turn it on, and then it stays in a file on your device.</p>
+          <a href="https://github.com/xskyosx/Aurelia/blob/aurelia/docs/ai_core.md">AI core guide</a>
+        </li>
+        <li>
+          <h3>LUNA Systems Suite</h3>
+          <p>A symbol lab, a small bounded virtual machine, an encrypted memory ledger and a self-check called Mission Control.</p>
+          <a href="https://github.com/xskyosx/Aurelia/blob/aurelia/docs/luna_suite.md">LUNA guide</a>
+        </li>
+        <li>
+          <h3>UG-013 virtual CPU</h3>
+          <p>A four-register teaching processor that checks every program before running it.</p>
+          <a href="https://github.com/xskyosx/Aurelia/tree/aurelia/virtual_cpu">Virtual CPU source</a>
+        </li>
+        <li>
+          <h3>K2 lab</h3>
+          <p>Repeatable experiments on synthetic light and sound timing signals. The same seed always gives the same result.</p>
+          <a href="https://github.com/xskyosx/Aurelia/tree/aurelia/experiments">Experiment notes</a>
+        </li>
+        <li>
+          <h3>NEXUS</h3>
+          <p>A design and simulation prototype for bringing projects, experiments and device adapters into one workspace.</p>
+          <a href="https://github.com/xskyosx/Aurelia/blob/aurelia/docs/nexus/README.md">NEXUS overview</a>
+        </li>
+        <li>
+          <h3>AURÉLIA OS</h3>
+          <p>An alpha Debian 13 live image with the assistant built in. It doesn’t install to disk, and boot testing is still to come.</p>
+          <a href="https://github.com/xskyosx/Aurelia/blob/aurelia/os/README.md">OS status and build steps</a>
+        </li>
+        <li>
+          <h3>Fold5 launcher</h3>
+          <p>An Android home screen for the Galaxy Z Fold5. It leaves Samsung’s firmware untouched.</p>
+          <a href="https://github.com/xskyosx/Aurelia/blob/aurelia/mobile/README.md">Launcher guide</a>
+        </li>
+      </ul>
+    </section>
+
+    <section id="run" class="run">
+      <div class="wrap">
+        <div>
+          <h2>Run it locally</h2>
+          <p>You need Git and Python 3. The assistant, virtual CPU and experiments use only the standard library.</p>
+          <p>LUNA’s encrypted ledger also needs the <code>cryptography</code> package.</p>
+          <p><a href="https://github.com/xskyosx/Aurelia/blob/aurelia/docs/offline_ai.md">Connect a local language model</a></p>
+        </div>
+        <pre tabindex="0" aria-label="Commands to run AURÉLIA"><code><span># Get the code and start the assistant</span>
+git clone https://github.com/xskyosx/Aurelia.git
+cd Aurelia
+python3 -m ai_core.runtime
+
+<span># Run a program on the virtual CPU</span>
+python3 -m virtual_cpu.demo
+
+<span># Run an experiment</span>
+python3 -m k2_lab.run_experiment_004 --seed 13
+
+<span># Check the LUNA suite</span>
+python3 -m pip install cryptography
+python3 -m luna_suite.mission_control</code></pre>
+      </div>
+    </section>
+
+    <section class="limits wrap">
+      <h2>Simulation, labelled as simulation</h2>
+      <p>The experiments are software models. They aren’t physical measurements, and AURÉLIA doesn’t control lab equipment or other machines. Claims in its knowledge ledger carry a status, from established science to speculative design, so a hypothesis is never presented as a fact.</p>
+    </section>
+
+    <section class="gallery wrap" aria-labelledby="gallery-title">
+      <h2 id="gallery-title">Wallpapers from the live image</h2>
+      <div>
+        <a href="/gallery/01-nebula-gateway.svg"><img src="/gallery/01-nebula-gateway.svg" width="1920" height="1080" loading="lazy" alt="A dark planet with tilted rings in a pink and violet nebula">Nebula Gateway</a>
+        <a href="/gallery/02-crystal-aurora.svg"><img src="/gallery/02-crystal-aurora.svg" width="1920" height="1080" loading="lazy" alt="A green aurora over dark mountains and three crystal peaks">Crystal Aurora</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>AURÉLIA / UG-013</p>
+    <a href="https://github.com/xskyosx/Aurelia">github.com/xskyosx/Aurelia</a>
+  </footer>
 </body>
 </html>

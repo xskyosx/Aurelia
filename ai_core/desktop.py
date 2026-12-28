@@ -7,6 +7,8 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, scrolledtext, ttk
 
+from nexus.command_center import CommandCenter
+
 from ai_core.runtime import (
     AureliaCore, FallbackProvider, LocalModelProvider, LocalProvider,
     OpenAICompatibleProvider,
@@ -61,6 +63,7 @@ class LunaAssistant:
                  font=("DejaVu Sans", 18, "bold")).pack(side="left")
         tk.Label(header, text="AURÉLIA DESKTOP COMPANION", bg="#17243a",
                  fg="#9fb3d9", font=("DejaVu Sans", 9)).pack(side="left", padx=14)
+        ttk.Button(header, text="Command Center", command=self.open_command_center).pack(side="right", padx=(0, 8))
         ttk.Button(header, text="Settings", command=self.settings).pack(side="right")
         self.status = tk.Label(self.root, text="● OFFLINE RULES · NO MODEL CONNECTED",
                                anchor="w", bg="#101827", fg="#b8c8e8",
@@ -135,6 +138,119 @@ class LunaAssistant:
         except queue.Empty:
             pass
         self.root.after(100, self._poll_events)
+
+
+    def open_command_center(self):
+        """Open the NEXUS read-only observability workspace."""
+        window = tk.Toplevel(self.root)
+        window.title("AURÉLIA NEXUS · Command Center")
+        window.geometry("900x640")
+        window.minsize(680, 460)
+        window.configure(bg="#101827")
+
+        header = tk.Frame(window, bg="#17243a", padx=18, pady=14)
+        header.pack(fill="x")
+        tk.Label(header, text="N E X U S", bg="#17243a", fg="#e9efff",
+                 font=("DejaVu Sans", 19, "bold")).pack(side="left")
+        tk.Label(header, text="COMMAND CENTER  ·  OBSERVE MODE",
+                 bg="#17243a", fg="#9fb3d9",
+                 font=("DejaVu Sans", 9)).pack(side="left", padx=16)
+        summary = tk.Label(window, text="", anchor="w", bg="#101827",
+                           fg="#b8c8e8", padx=18, pady=9,
+                           font=("DejaVu Sans", 9))
+        summary.pack(fill="x")
+        notebook = ttk.Notebook(window)
+        notebook.pack(fill="both", expand=True, padx=14, pady=(0, 12))
+        views = {}
+        for key, title in (("projects", "Projects"), ("devices", "Devices"),
+                           ("provenance", "Provenance"), ("blueprints", "Blueprints"),
+                           ("services", "Services")):
+            pane = ttk.Frame(notebook, padding=12)
+            notebook.add(pane, text=title)
+            text_view = scrolledtext.ScrolledText(
+                pane, wrap="word", state="disabled", padx=12, pady=10,
+                font=("DejaVu Sans Mono", 9), relief="flat")
+            text_view.pack(fill="both", expand=True)
+            views[key] = text_view
+
+        def refresh():
+            try:
+                snapshot = CommandCenter().snapshot()
+            except Exception as exc:
+                messagebox.showerror("NEXUS Command Center", str(exc), parent=window)
+                return
+            summary.configure(
+                text="MODE: OBSERVE   ·   PHYSICAL I/O: DISABLED   ·   "
+                     f"PROJECTS: {len(snapshot['projects'])}   ·   "
+                     f"DEVICES: {len(snapshot['devices'])}"
+            )
+            projects = snapshot["projects"]
+            views["projects"].configure(state="normal")
+            views["projects"].delete("1.0", "end")
+            if projects:
+                for item in projects:
+                    views["projects"].insert("end",
+                        f"{item['name']}  [{item['maturity']}]\n"
+                        f"  ID: {item['project_id']}\n  {item['description']}\n"
+                        f"  Sources: {', '.join(item['source_repositories']) or 'none listed'}\n\n")
+            else:
+                views["projects"].insert("end",
+                    "No projects registered in the local Project Fabric workspace yet.\n"
+                    "This is an empty registry, not evidence that repositories are missing.\n")
+            views["projects"].configure(state="disabled")
+
+            devices = snapshot["devices"]
+            views["devices"].configure(state="normal")
+            views["devices"].delete("1.0", "end")
+            if devices:
+                for item in devices:
+                    views["devices"].insert("end",
+                        f"{item['device_id']}  ·  {item['mode']}\n"
+                        f"  {item['make']} {item['model']} / {item['protocol']}\n"
+                        f"  Safety class: {item['safety_class']}\n"
+                        f"  Capabilities: {', '.join(item['capabilities']) or 'none'}\n\n")
+            else:
+                views["devices"].insert("end",
+                    "No adapters registered. Unknown physical devices remain unconnected.\n"
+                    "This view does not scan ports or communicate with hardware.\n")
+            views["devices"].configure(state="disabled")
+
+            ledger = snapshot["provenance"]
+            views["provenance"].configure(state="normal")
+            views["provenance"].delete("1.0", "end")
+            views["provenance"].insert("end",
+                f"Hash-chain integrity: {'VALID' if ledger['valid'] else 'INVALID'}\n"
+                f"Entries checked: {ledger['entries']}\n"
+                f"Ledger: {ledger['path']}\n\n"
+                "A valid hash chain proves integrity of recorded entries, not scientific "
+                "correctness or experimental validity.\n")
+            views["provenance"].configure(state="disabled")
+
+            views["blueprints"].configure(state="normal")
+            views["blueprints"].delete("1.0", "end")
+            for item in snapshot["blueprints"]:
+                state = "AVAILABLE" if item["exists"] == "true" else "NOT FOUND"
+                views["blueprints"].insert("end",
+                    f"{state}  ·  {item['file']}\n  {item['description']}\n"
+                    f"  {item['path']}\n\n")
+            views["blueprints"].insert("end",
+                "These are design references, not fabrication releases or certified drawings.\n")
+            views["blueprints"].configure(state="disabled")
+
+            views["services"].configure(state="normal")
+            views["services"].delete("1.0", "end")
+            for item in snapshot["services"]:
+                views["services"].insert("end",
+                    f"{item['name']}  ·  {item['state']}\n"
+                    f"  {item['responsibility']}\n\n")
+            views["services"].insert("end",
+                "Service labels describe integration maturity; they are not live health checks.\n")
+            views["services"].configure(state="disabled")
+
+        controls = ttk.Frame(window, padding=(14, 0, 14, 12))
+        controls.pack(fill="x")
+        ttk.Button(controls, text="Refresh inventory", command=refresh).pack(side="right")
+        refresh()
 
     def settings(self):
         dialog = tk.Toplevel(self.root)
