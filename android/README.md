@@ -20,3 +20,5 @@ APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 4. Tap **Play Slow Signal** to step through symbols as slow screen brightness levels. Optional quiet audio beeps are available.
 
 Playback is a visual/audio representation of data symbols only. It does not control a flashlight or external hardware and makes no claims about influencing or programming minds.
+
+Build automation installs Android platform 35 and build-tools 35.0.0 before assembling the debug package.
