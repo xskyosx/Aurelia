@@ -140,7 +140,7 @@ def main() -> None:
         elif args.command == "encode-binary":
             symbols = encode_binary(args.binary.read_bytes(), args.arch)
             args.out.parent.mkdir(parents=True, exist_ok=True)
-            args.out.write_text(symbols + "\\n", encoding="ascii")
+            args.out.write_text(symbols + "\n", encoding="ascii")
             print(f"Encoded {args.binary.stat().st_size} bytes as {len(symbols)} 013 symbols.")
         else:
             payload, arch = decode_binary(args.stream.read_text(encoding="ascii"))
@@ -148,7 +148,7 @@ def main() -> None:
             args.out.write_bytes(payload)
             print(f"Restored {len(payload)} bytes; architecture={arch}; output={args.out}")
     except (ToolchainError, K2CodecError, OSError) as exc:
-        parser.exit(2, f"k2-toolchain: {exc}\\n")
+        parser.exit(2, f"k2-toolchain: {exc}\n")
 
 
 if __name__ == "__main__":
