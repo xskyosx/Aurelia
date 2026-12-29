@@ -62,6 +62,10 @@ public class FullscreenSignalActivity extends Activity {
         TextView title = label("K2 / 013  •  GEOMETRIC SIGNAL LAB", 19, Color.WHITE, true);
         root.addView(title);
 
+        Button magicEye = button("OPEN AURÉLIA MAGIC EYE CHAMBER");
+        root.addView(magicEye);
+        magicEye.setOnClickListener(v -> startActivity(new android.content.Intent(this, MagicEyeActivity.class)));
+
         FrameLayout visualStage = new FrameLayout(this);
         geometryView = new GeometryView(this);
         visualStage.addView(geometryView, new FrameLayout.LayoutParams(-1, -1));
