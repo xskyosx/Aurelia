@@ -112,6 +112,11 @@ public class FullscreenSignalActivity extends Activity {
         coordinates.setOrientation(LinearLayout.HORIZONTAL);
         xInput = new EditText(this); configureRateInput(xInput, "1"); xInput.setHint("x");
         yInput = new EditText(this); configureRateInput(yInput, "2"); yInput.setHint("y");
+        int formulaInputType = android.text.InputType.TYPE_CLASS_NUMBER |
+            android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL |
+            android.text.InputType.TYPE_NUMBER_FLAG_SIGNED;
+        xInput.setInputType(formulaInputType);
+        yInput.setInputType(formulaInputType);
         coordinates.addView(xInput, new LinearLayout.LayoutParams(0, 54, 1f));
         coordinates.addView(yInput, new LinearLayout.LayoutParams(0, 54, 1f));
         root.addView(coordinates);
