@@ -5,8 +5,10 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Matrix;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -22,7 +24,7 @@ public class MagicEyeActivity extends Activity {
     private ImageView preview;
     private Spinner shape;
     private SeekBar depth, density;
-    private TextView status;
+    private TextView status, inspector;
     private int generation = 0;
     private String symbols = "";
 
@@ -57,6 +59,16 @@ public class MagicEyeActivity extends Activity {
         imageParams.bottomMargin = dp(12);
         root.addView(preview, imageParams);
 
+        inspector = label("Tap the pattern to inspect its encoded K2/013 symbol.", 12, 0xFFE4B7FF, false);
+        inspector.setBackgroundColor(0xFF111C30);
+        inspector.setPadding(dp(10), dp(9), dp(10), dp(9));
+        root.addView(inspector);
+        preview.setOnTouchListener((view, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) inspectPatternPoint(event.getX(), event.getY());
+            return true;
+        });
+
+        root.addView(label("TRIT DEPTH KEY   •   0 LOW   /   1 MID   /   3 HIGH", 11, 0xFF49E8FF, true));
         root.addView(label("HIDDEN 3D OBJECT", 12, 0xFF49E8FF, true));
         shape = new Spinner(this);
         String[] shapes = {"Möbius-inspired loop", "Sphere", "Cube", "Pyramid", "K2 / 013 glyph"};
@@ -95,6 +107,38 @@ public class MagicEyeActivity extends Activity {
         preview.setImageBitmap(bitmap);
         status.setText("FRAME " + generation + "  •  " + w + "×" + h +
             (symbols.isEmpty() ? "  •  demo pattern" : "  •  linked to " + symbols.length() + " K2/013 trits"));
+    }
+
+    private void inspectPatternPoint(float viewX, float viewY) {
+        if (symbols.isEmpty() || preview.getDrawable() == null) {
+            inspector.setText("Demo pattern selected — encode a source stream to inspect real K2/013 symbols.");
+            return;
+        }
+        Matrix inverse = new Matrix();
+        if (!preview.getImageMatrix().invert(inverse)) return;
+        float[] point = {viewX, viewY};
+        inverse.mapPoints(point);
+        int imageX = Math.round(point[0]);
+        int imageY = Math.round(point[1]);
+        int imageW = preview.getDrawable().getIntrinsicWidth();
+        int imageH = preview.getDrawable().getIntrinsicHeight();
+        if (imageX < 0 || imageY < 0 || imageX >= imageW || imageY >= imageH) return;
+
+        int columns = 48;
+        int cellW = Math.max(1, imageW / columns);
+        int cellH = Math.max(1, imageH / 32);
+        int cell = (imageY / cellH) * columns + (imageX / cellW);
+        int symbolIndex = cell % symbols.length();
+        int byteIndex = symbolIndex / 6;
+        int groupStart = byteIndex * 6;
+        int groupEnd = Math.min(groupStart + 6, symbols.length());
+        String byteSymbols = symbols.substring(groupStart, groupEnd);
+        char trit = symbols.charAt(symbolIndex);
+        String depthName = trit == '0' ? "LOW" : trit == '1' ? "MID" : "HIGH";
+        inspector.setText("PIXEL " + imageX + ", " + imageY +
+            "  •  STREAM SYMBOL " + symbolIndex +
+            "  •  TRIT " + trit + " (" + depthName + ")" +
+            "  •  FRAME BYTE " + byteIndex + " = " + byteSymbols);
     }
 
     private int[] makeStereogram(int w, int h, int object, int depthStrength, int density, long seed) {
