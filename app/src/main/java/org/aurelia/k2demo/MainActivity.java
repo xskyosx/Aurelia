@@ -11,6 +11,7 @@ import java.security.MessageDigest;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import android.graphics.Color;
+import android.animation.ValueAnimator;
 import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.media.AudioFormat;
@@ -37,6 +38,8 @@ import java.util.zip.CRC32;
 public class MainActivity extends Activity {
     private EditText sourceInput;
     private TextView streamView, statusView, lampView;
+    private KaleidoscopeView homeKaleidoscope;
+    private ValueAnimator idleAnimator;
     private CheckBox audioCheck;
     private TextView importInfo;
     private static final int PICK_FILE = 7013;
@@ -64,7 +67,12 @@ public class MainActivity extends Activity {
         TextView title = text("K2 / 013  •  SIGNAL LAB", 23, Color.WHITE, true);
         root.addView(title);
         root.addView(text("Source → framed bytes → 013 symbols → recovered source", 13, 0xFFB6C4D8, false));
-        root.addView(gap(16));
+        root.addView(gap(10));
+        homeKaleidoscope = new KaleidoscopeView(this);
+        homeKaleidoscope.setCaption("AURÉLIA • 013 KALEIDOSCOPE");
+        LinearLayout.LayoutParams kaleidoParams = new LinearLayout.LayoutParams(-1, dp(190));
+        kaleidoParams.bottomMargin = dp(14);
+        root.addView(homeKaleidoscope, kaleidoParams);
 
         root.addView(text("SOURCE CODE / TEXT", 12, 0xFF8FA9C8, true));
         sourceInput = new EditText(this);
@@ -138,6 +146,12 @@ public class MainActivity extends Activity {
         root.addView(gap(12));
         root.addView(text("Protocol: K2 frame + version + payload length + CRC32. Each byte becomes six base-3 symbols (0, 1, 3). Playback uses slow screen-level changes; audio is optional. This is a data-encoding demo, not a mind-programming system.", 12, 0xFF8794A8, false));
         setContentView(scroll);
+        idleAnimator = ValueAnimator.ofFloat(0f, 1f);
+        idleAnimator.setDuration(12000);
+        idleAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        idleAnimator.setRepeatMode(ValueAnimator.REVERSE);
+        idleAnimator.addUpdateListener(a -> homeKaleidoscope.setProgress((Float)a.getAnimatedValue()));
+        idleAnimator.start();
     }
 
 
@@ -332,6 +346,7 @@ public class MainActivity extends Activity {
         int trit = c == '0' ? 0 : c == '1' ? 1 : 2;
         lampView.setText("●  " + c + "     " + (playIndex + 1) + " / " + symbols.length());
         lampView.setBackgroundColor(levels[trit]);
+        homeKaleidoscope.setSymbol(trit);
         if (audioCheck.isChecked()) playTone(frequencies[trit]);
         playIndex++;
         handler.postDelayed(this::tick, 250);
@@ -342,6 +357,7 @@ public class MainActivity extends Activity {
         handler.removeCallbacksAndMessages(null);
         lampView.setText("●  SIGNAL IDLE");
         lampView.setBackgroundColor(levels[0]);
+        if (homeKaleidoscope != null) homeKaleidoscope.setSymbol(0);
         if (activeTrack != null) { try { activeTrack.stop(); } catch (Exception ignored) {} activeTrack.release(); activeTrack = null; }
     }
 
@@ -445,5 +461,5 @@ public class MainActivity extends Activity {
     private View gap(int h) { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(h))); return v; }
     private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
 
-    @Override protected void onDestroy() { stopPlayback(); super.onDestroy(); }
+    @Override protected void onDestroy() { stopPlayback(); if (idleAnimator != null) idleAnimator.cancel(); super.onDestroy(); }
 }
