@@ -22,6 +22,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.FrameLayout;
+import android.widget.GridLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.Locale;
@@ -34,7 +35,7 @@ public class FullscreenSignalActivity extends Activity {
     private boolean audioEnabled = false;
     private KaleidoscopeView canvas;
     private GeometryView geometryView;
-    private TextView counter, note, observatory, formulaReadout;
+    private TextView counter, note, observatory, formulaReadout, keyboardReadout;
     private EditText lightRateInput, soundRateInput, xInput, yInput;
     private static final int PROCESS_TICK_MS = 5;
     private long tickCounter = 0;
@@ -134,7 +135,7 @@ public class FullscreenSignalActivity extends Activity {
         root.addView(soundRateInput, new LinearLayout.LayoutParams(-1, 54));
 
         CheckBox audio = new CheckBox(this);
-        audio.setText("Enable quiet symbol tones");
+        audio.setText("Enable quiet symbol tones + keyboard preview");
         audio.setTextColor(Color.WHITE);
         audio.setChecked(false);
         root.addView(audio);
@@ -178,7 +179,71 @@ public class FullscreenSignalActivity extends Activity {
 
         note = label("All 36 symbols have exact 20–20,000 Hz mappings. Playback is limited to 80–8,000 Hz; lower/higher values remain visible as data only.", 12, 0xFF8794A8, false);
         root.addView(note);
+        createSymbolKeyboard(root);
         setContentView(root);
+    }
+
+    /** Build a 6x6 audition keyboard for the complete 0-9/A-Z symbol alphabet. */
+    private void createSymbolKeyboard(LinearLayout root) {
+        root.addView(label("K2 ALPHANUMERIC TONE KEYBOARD", 15, 0xFF9BBCE8, true));
+        root.addView(label("Tap any key to inspect its log-spaced frequency and geometric signature.", 11, 0xFF8794A8, false));
+        keyboardReadout = label("SELECT A SYMBOL  •  audio preview is opt-in", 13, 0xFF62F5B0, true);
+        root.addView(keyboardReadout);
+
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(6);
+        grid.setRowCount(6);
+        grid.setUseDefaultMargins(false);
+        String alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        for (int i = 0; i < alphabet.length(); i++) {
+            final char symbol = alphabet.charAt(i);
+            Button key = new Button(this);
+            key.setText(Character.toString(symbol));
+            key.setTextSize(15);
+            key.setTextColor(Color.WHITE);
+            key.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                new int[] {0xFF42E8FF, 0xFF8B7CFF, 0xFFFF65C8, 0xFF62F5B0, 0xFFFFC857, 0xFF7AA7FF}[i % 6]));
+            GridLayout.LayoutParams params = new GridLayout.LayoutParams(
+                GridLayout.spec(i / 6), GridLayout.spec(i % 6, 1f));
+            params.width = 0;
+            params.height = 48;
+            params.setMargins(3, 3, 3, 3);
+            grid.addView(key, params);
+            key.setOnClickListener(v -> previewAlphabetSymbol(symbol));
+        }
+        root.addView(grid, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Inspect a symbol and update the live geometry; audio remains explicitly opt-in. */
+    private void previewAlphabetSymbol(char symbol) {
+        String value = Character.toString(symbol);
+        double hz = frequencyForSymbol(value);
+        int ordinal = symbol >= '0' && symbol <= '9'
+            ? symbol - '0' : 10 + symbol - 'A';
+        int tritClass = ordinal % 3;
+        double signature = formulaInfluence + (ordinal - 17.5) / 35.0;
+
+        keyboardReadout.setText(String.format(Locale.US,
+            "KEY %s  •  %.2f Hz  •  CLASS %d/3  •  GEO %.3f",
+            value, hz, tritClass, signature));
+        canvas.setCaption("KEY  " + value + "  •  " + String.format(Locale.US, "%.1f Hz", hz));
+        canvas.setSymbol(tritClass);
+        canvas.setProgress(1f);
+        geometryView.setPattern(tritClass, ordinal);
+        geometryView.setFormulaInfluence(signature);
+        geometryView.setTransition(1f);
+
+        if (!audioEnabled) {
+            note.setText("Selected " + value + " = " + String.format(Locale.US, "%.2f", hz) +
+                " Hz. Turn on “Enable quiet symbol tones + keyboard preview” to audition supported tones.");
+        } else if (hz >= 80.0 && hz <= 8000.0) {
+            playTone((int)Math.round(hz), 180);
+            note.setText("Previewing " + value + " at " + String.format(Locale.US, "%.2f", hz) +
+                " Hz, low amplitude. Device speaker response varies.");
+        } else {
+            note.setText(value + " maps to " + String.format(Locale.US, "%.2f", hz) +
+                " Hz. Kept as a frequency identity; outside the conservative 80–8,000 Hz playback band.");
+        }
     }
 
     private void configureRateInput(EditText field, String initial) {
