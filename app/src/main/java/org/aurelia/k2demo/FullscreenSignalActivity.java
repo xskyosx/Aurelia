@@ -105,7 +105,7 @@ public class FullscreenSignalActivity extends Activity {
         root.addView(observatory);
         root.addView(label("5 ms PROCESS TICK  •  smooth display rendering  •  buffered gentle audio", 12, 0xFF9BBCE8, true));
         root.addView(label("ALPHANUMERIC WINDOW  •  0–9 / A–Z", 12, 0xFFB9C8DA, true));
-        root.addView(label("Five-trit alphabet code • 0–9 / A–Z • logarithmic tone map: 20–20,000 Hz", 10, 0xFF8794A8, false));
+        root.addView(label("Six-trit byte window • symbol class = byte mod 36 • 0–9 / A–Z • 20–20,000 Hz", 10, 0xFF8794A8, false));
         root.addView(label("GEOMETRIC TRANSFORM  •  3x² + 3xy − 3y", 12, 0xFFB9C8DA, true));
         LinearLayout coordinates = new LinearLayout(this);
         coordinates.setOrientation(LinearLayout.HORIZONTAL);
@@ -246,7 +246,7 @@ public class FullscreenSignalActivity extends Activity {
             canvas.setSymbol(trit);
             geometryView.setPattern(trit, index);
             geometryView.setFormulaInfluence(formulaInfluence);
-            String window = symbols.substring(index, Math.min(index + 5, symbols.length()));
+            String window = symbols.substring(index, Math.min(index + 6, symbols.length()));
             String alpha = decodeAlphabetWindow(window);
             double mappedHz = frequencyForSymbol(alpha);
             observatory.setText(String.format(Locale.US,
@@ -273,7 +273,7 @@ public class FullscreenSignalActivity extends Activity {
                         alpha, mappedHz));
                 }
             }
-            index += 5;
+            index += 6;
             nextSymbolAt = now + lightSlotMs + 100;
         }
 
@@ -286,9 +286,9 @@ public class FullscreenSignalActivity extends Activity {
         handler.postDelayed(this::tick, PROCESS_TICK_MS);
     }
 
-    /** Decode one five-trit base-3 window into 0-9 or A-Z without altering the source stream. */
+    /** Decode one six-trit byte and map its display class to 0-9/A-Z; source bytes stay unchanged. */
     private String decodeAlphabetWindow(String window) {
-        if (window.length() != 5) return "partial";
+        if (window.length() != 6) return "partial";
         int value = 0;
         for (int i = 0; i < window.length(); i++) {
             char c = window.charAt(i);
@@ -296,9 +296,10 @@ public class FullscreenSignalActivity extends Activity {
             if (digit < 0) return "invalid";
             value = value * 3 + digit;
         }
-        if (value < 10) return Character.toString((char)('0' + value));
-        if (value < 36) return Character.toString((char)('A' + value - 10));
-        return "reserved:" + value;
+        if (value > 255) return "invalid:" + value;
+        int symbolIndex = value % 36;
+        if (symbolIndex < 10) return Character.toString((char)('0' + symbolIndex));
+        return Character.toString((char)('A' + symbolIndex - 10));
     }
 
     private boolean isMappedSymbol(String symbol) {
