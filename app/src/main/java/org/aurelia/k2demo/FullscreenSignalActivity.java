@@ -68,7 +68,11 @@ public class FullscreenSignalActivity extends Activity {
 
         Button magicEye = button("OPEN AURÉLIA MAGIC EYE CHAMBER");
         root.addView(magicEye);
-        magicEye.setOnClickListener(v -> startActivity(new android.content.Intent(this, MagicEyeActivity.class)));
+        magicEye.setOnClickListener(v -> {
+            android.content.Intent intent = new android.content.Intent(this, MagicEyeActivity.class);
+            intent.putExtra("symbols", symbols);
+            startActivity(intent);
+        });
 
         FrameLayout visualStage = new FrameLayout(this);
         canvas = new KaleidoscopeView(this);
