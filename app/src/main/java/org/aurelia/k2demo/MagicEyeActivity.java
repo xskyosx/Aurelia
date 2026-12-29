@@ -143,14 +143,14 @@ public class MagicEyeActivity extends Activity {
                 break;
             case 4: // K2 / 013 glyph-inspired three-lobed mark
                 float a = (float)Math.atan2(ny, nx);
-                float radius = (float)Math.sqrt(nx * nx + ny * ny);
+                float glyphRadius = (float)Math.sqrt(nx * nx + ny * ny);
                 float edge = .34f + .11f * (float)Math.cos(3 * a);
-                if (radius < edge && radius > .12f) d = .8f * (1f - radius * .35f);
+                if (glyphRadius < edge && glyphRadius > .12f) d = .8f * (1f - glyphRadius * .35f);
                 break;
             default: // Möbius-inspired twisted loop silhouette with depth variation
                 float angle = (float)Math.atan2(ny, nx);
-                float radius = (float)Math.sqrt(nx * nx + ny * ny);
-                float band = radius - (.43f + .055f * (float)Math.cos(angle * .5f));
+                float mobiusRadius = (float)Math.sqrt(nx * nx + ny * ny);
+                float band = mobiusRadius - (.43f + .055f * (float)Math.cos(angle * .5f));
                 if (Math.abs(band) < .105f) {
                     d = .35f + .65f * (1f - Math.abs(band) / .105f) * (.5f + .5f * (float)Math.sin(angle * 1.5f));
                 }
