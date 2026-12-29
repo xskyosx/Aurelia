@@ -24,14 +24,19 @@ public class MagicEyeActivity extends Activity {
     private SeekBar depth, density;
     private TextView status;
     private int generation = 0;
+    private String symbols = "";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        symbols = getIntent().getStringExtra("symbols");
+        if (symbols == null) symbols = "";
         getWindow().setStatusBarColor(0xFF070A16);
         getWindow().setNavigationBarColor(0xFF070A16);
         buildUi();
         regenerate();
     }
+
+    /* K2 trits modulate stereogram depth; the encoded source remains unchanged. */
 
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
@@ -88,12 +93,13 @@ public class MagicEyeActivity extends Activity {
             depth.getProgress(), density.getProgress(), 0x0135A7L + (++generation * 7919L));
         Bitmap bitmap = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888);
         preview.setImageBitmap(bitmap);
-        status.setText("FRAME " + generation + "  •  " + w + "×" + h + "  •  deterministic K2 seed");
+        status.setText("FRAME " + generation + "  •  " + w + "×" + h +
+            (symbols.isEmpty() ? "  •  demo pattern" : "  •  linked to " + symbols.length() + " K2/013 trits"));
     }
 
     private int[] makeStereogram(int w, int h, int object, int depthStrength, int density, long seed) {
         int[] out = new int[w * h];
-        Random random = new Random(seed);
+        Random random = new Random(seed ^ (symbols.isEmpty() ? 0L : symbols.hashCode()));
         int period = 42 + (100 - density) * 58 / 100;
         int eye = Math.max(90, w / 5);
         int maxShift = 5 + depthStrength * 24 / 100;
@@ -155,6 +161,15 @@ public class MagicEyeActivity extends Activity {
                     d = .35f + .65f * (1f - Math.abs(band) / .105f) * (.5f + .5f * (float)Math.sin(angle * 1.5f));
                 }
                 break;
+        }
+        if (!symbols.isEmpty()) {
+            int columns = 48;
+            int cellW = Math.max(1, w / columns);
+            int cellH = Math.max(1, h / 32);
+            int cell = (y / cellH) * columns + (x / cellW);
+            char trit = symbols.charAt(cell % symbols.length());
+            float dataDepth = trit == '0' ? 0.12f : trit == '1' ? 0.48f : 0.88f;
+            d = Math.max(d * 0.58f, dataDepth * 0.42f);
         }
         return Math.max(0f, Math.min(1f, d));
     }
