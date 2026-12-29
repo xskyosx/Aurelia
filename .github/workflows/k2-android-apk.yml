@@ -2,7 +2,7 @@ name: Build K2 Android APK
 
 on:
   push:
-    branches: [feat/k2-android-demo-apk, feat/k2-fullscreen-frequency-lab, feat/k2-file-import]
+    branches: [feat/k2-android-demo-apk, feat/k2-fullscreen-frequency-lab, feat/k2-file-import, feat/k2-magic-eye-inspector]
   pull_request:
     branches: [aurelia]
   workflow_dispatch:
