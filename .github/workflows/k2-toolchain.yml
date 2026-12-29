@@ -5,7 +5,6 @@ on:
     branches:
       - feat/k2-multi-arch-assembler
       - feat/k2-universal-verification
-      - feat/k2-magic-eye-inspector
   pull_request:
     branches: [aurelia]
   workflow_dispatch:
