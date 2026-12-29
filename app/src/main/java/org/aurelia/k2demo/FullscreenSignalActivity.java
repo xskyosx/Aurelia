@@ -28,7 +28,8 @@ public class FullscreenSignalActivity extends Activity {
     private int index = 0;
     private boolean running = false;
     private boolean audioEnabled = false;
-    private TextView canvas, counter, note;
+    private KaleidoscopeView canvas;
+    private TextView counter, note;
     private EditText lightRateInput, soundRateInput;
     private int lightSlotMs = 1000;
     private int soundIntervalMs = 1200;
@@ -60,9 +61,9 @@ public class FullscreenSignalActivity extends Activity {
         TextView title = label("K2 / 013  •  FULL-SCREEN LAB", 19, Color.WHITE, true);
         root.addView(title);
 
-        canvas = label("READY", 30, Color.WHITE, true);
-        canvas.setGravity(Gravity.CENTER);
-        canvas.setBackgroundColor(COLORS[0]);
+        canvas = new KaleidoscopeView(this);
+        canvas.setCaption("READY");
+        canvas.setSymbol(0);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 0, 1f);
         cp.topMargin = 16; cp.bottomMargin = 16;
         root.addView(canvas, cp);
@@ -175,14 +176,13 @@ public class FullscreenSignalActivity extends Activity {
         }
         char symbol = symbols.charAt(index);
         int trit = symbol == '0' ? 0 : symbol == '1' ? 1 : 2;
-        canvas.setText("SYMBOL  " + symbol);
+        canvas.setCaption("SYMBOL  " + symbol);
+        canvas.setSymbol(trit);
         counter.setText(String.format(Locale.US, "%d / %d  •  light %d ms  •  sound %d ms interval", index + 1, symbols.length(), lightSlotMs, soundIntervalMs));
-        int from = COLORS[trit];
-        int to = COLORS[(trit + 1) % COLORS.length];
         if (animator != null) animator.cancel();
-        animator = ValueAnimator.ofObject(new ArgbEvaluator(), from, to, from);
+        animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(lightSlotMs);
-        animator.addUpdateListener(a -> canvas.setBackgroundColor((Integer)a.getAnimatedValue()));
+        animator.addUpdateListener(a -> canvas.setProgress((Float)a.getAnimatedValue()));
         animator.start();
         long now = SystemClock.uptimeMillis();
         if (audioEnabled && (lastToneAt == 0 || now - lastToneAt >= soundIntervalMs)) {
@@ -226,8 +226,9 @@ public class FullscreenSignalActivity extends Activity {
         if (animator != null) { animator.cancel(); animator = null; }
         releaseTrack();
         if (canvas != null) {
-            canvas.setText("SIGNAL STOPPED");
-            canvas.setBackgroundColor(COLORS[0]);
+            canvas.setCaption("SIGNAL STOPPED");
+            canvas.setSymbol(0);
+            canvas.setProgress(0f);
         }
     }
 
