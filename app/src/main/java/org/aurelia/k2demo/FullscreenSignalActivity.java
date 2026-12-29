@@ -12,12 +12,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Gravity;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.Locale;
@@ -29,6 +33,7 @@ public class FullscreenSignalActivity extends Activity {
     private boolean running = false;
     private boolean audioEnabled = false;
     private KaleidoscopeView canvas;
+    private GeometryView geometryView;
     private TextView counter, note;
     private EditText lightRateInput, soundRateInput;
     private int lightSlotMs = 1000;
@@ -61,12 +66,30 @@ public class FullscreenSignalActivity extends Activity {
         TextView title = label("K2 / 013  •  FULL-SCREEN LAB", 19, Color.WHITE, true);
         root.addView(title);
 
+        Button magicEye = button("OPEN AURÉLIA MAGIC EYE CHAMBER");
+        root.addView(magicEye);
+        magicEye.setOnClickListener(v -> startActivity(new android.content.Intent(this, MagicEyeActivity.class)));
+
+        FrameLayout visualStage = new FrameLayout(this);
         canvas = new KaleidoscopeView(this);
         canvas.setCaption("READY");
         canvas.setSymbol(0);
+        geometryView = new GeometryView(this);
+        geometryView.setVisibility(View.GONE);
+        visualStage.addView(canvas, new FrameLayout.LayoutParams(-1, -1));
+        visualStage.addView(geometryView, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 0, 1f);
         cp.topMargin = 16; cp.bottomMargin = 16;
-        root.addView(canvas, cp);
+        root.addView(visualStage, cp);
+
+        Button viewMode = button("SHOW 3D DEPTH VIEW");
+        root.addView(viewMode);
+        viewMode.setOnClickListener(v -> {
+            boolean show3d = geometryView.getVisibility() != View.VISIBLE;
+            canvas.setVisibility(show3d ? View.GONE : View.VISIBLE);
+            geometryView.setVisibility(show3d ? View.VISIBLE : View.GONE);
+            viewMode.setText(show3d ? "SHOW KALEIDOSCOPE VIEW" : "SHOW 3D DEPTH VIEW");
+        });
 
         counter = label("0 / " + symbols.length() + " symbols", 15, 0xFFB9C8DA, false);
         root.addView(counter);
@@ -178,11 +201,12 @@ public class FullscreenSignalActivity extends Activity {
         int trit = symbol == '0' ? 0 : symbol == '1' ? 1 : 2;
         canvas.setCaption("SYMBOL  " + symbol);
         canvas.setSymbol(trit);
+        geometryView.setPattern(trit, index);
         counter.setText(String.format(Locale.US, "%d / %d  •  light %d ms  •  sound %d ms interval", index + 1, symbols.length(), lightSlotMs, soundIntervalMs));
         if (animator != null) animator.cancel();
         animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(lightSlotMs);
-        animator.addUpdateListener(a -> canvas.setProgress((Float)a.getAnimatedValue()));
+        animator.addUpdateListener(a -> { canvas.setProgress((Float)a.getAnimatedValue()); geometryView.setTransition((Float)a.getAnimatedValue()); });
         animator.start();
         long now = SystemClock.uptimeMillis();
         if (audioEnabled && (lastToneAt == 0 || now - lastToneAt >= soundIntervalMs)) {
@@ -229,6 +253,7 @@ public class FullscreenSignalActivity extends Activity {
             canvas.setCaption("SIGNAL STOPPED");
             canvas.setSymbol(0);
             canvas.setProgress(0f);
+            if (geometryView != null) geometryView.reset();
         }
     }
 
@@ -246,4 +271,139 @@ public class FullscreenSignalActivity extends Activity {
         p.topMargin = 5; p.bottomMargin = 5; b.setLayoutParams(p); return b;
     }
     @Override protected void onDestroy() { stopSignal(); getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onDestroy(); }
+
+    /** Pseudo-3D perspective tunnel and rotating wireframe polyhedra. */
+    private static final class GeometryView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int trit = 0;
+        private int symbolIndex = 0;
+        private float transition = 1f;
+        private float phase = 0f;
+        private boolean enabledPatterns = true;
+        private boolean motionEnabled = true;
+        private ValueAnimator motionAnimator;
+        private final int[] palette = {
+            0xFF42E8FF, 0xFF8B7CFF, 0xFFFF65C8, 0xFF62F5B0,
+            0xFFFFC857, 0xFF7AA7FF, 0xFFFF8066, 0xFFE6F3FF
+        };
+        private static final int[][] EDGES = {
+            {0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},
+            {0,4},{1,5},{2,6},{3,7}
+        };
+
+        GeometryView(Activity context) {
+            super(context);
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            motionAnimator = ValueAnimator.ofFloat(0f, (float)(Math.PI * 2));
+            motionAnimator.setDuration(12000);
+            motionAnimator.setRepeatCount(ValueAnimator.INFINITE);
+            motionAnimator.addUpdateListener(a -> {
+                phase = (Float)a.getAnimatedValue();
+                invalidate();
+            });
+            if (motionEnabled) motionAnimator.start();
+        }
+
+        void setPattern(int nextTrit, int nextIndex) {
+            trit = nextTrit; symbolIndex = nextIndex; transition = 0f; invalidate();
+        }
+        void setTransition(float value) { transition = value; invalidate(); }
+        void setEnabledPatterns(boolean enabled) { enabledPatterns = enabled; invalidate(); }
+        void setMotionEnabled(boolean enabled) {
+            motionEnabled = enabled;
+            if (motionAnimator == null) return;
+            if (enabled && motionAnimator.isStarted()) return;
+            if (enabled) motionAnimator.start(); else motionAnimator.cancel();
+        }
+        void reset() { transition = 1f; symbolIndex = 0; trit = 0; invalidate(); }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (motionEnabled && motionAnimator != null && !motionAnimator.isStarted()) motionAnimator.start();
+        }
+        @Override protected void onDetachedFromWindow() {
+            if (motionAnimator != null) motionAnimator.cancel();
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            canvas.drawColor(0xFF050914);
+            if (!enabledPatterns) return;
+            float w=getWidth(), h=getHeight(), cx=w*.5f, cy=h*.5f;
+            float unit=Math.min(w,h);
+            float reveal=Math.max(.08f,Math.min(1f,transition));
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+
+            // Perspective tunnel: nested hexagonal portals shrink toward a vanishing point.
+            int rings=13;
+            for(int r=0;r<rings;r++){
+                float z=(r+1f)/rings;
+                float scale=.035f + z*.72f;
+                float pulse=motionEnabled ? (float)Math.sin(phase*1.4f+r*.42f)*.012f : 0f;
+                float radius=unit*(scale+pulse);
+                paint.setColor(palette[(r+symbolIndex+trit)%palette.length]);
+                paint.setAlpha((int)((25+175*z)*reveal));
+                paint.setStrokeWidth(Math.max(1f,unit*(.0015f+z*.003f)));
+                Path hex=new Path();
+                for(int k=0;k<6;k++){
+                    double a=Math.toRadians(k*60 + phase*18 + symbolIndex*7);
+                    float x=cx+(float)Math.cos(a)*radius;
+                    float y=cy+(float)Math.sin(a)*radius;
+                    if(k==0)hex.moveTo(x,y);else hex.lineTo(x,y);
+                }
+                hex.close(); canvas.drawPath(hex,paint);
+                if(r%2==0){
+                    paint.setAlpha((int)(55*reveal));
+                    canvas.drawLine(cx,cy,cx+radius,cy,paint);
+                }
+            }
+
+            // Floating wireframe cubes with perspective projection and gentle rotation.
+            int objects=3+trit;
+            for(int n=0;n<objects;n++){
+                float depth=.55f+n*.42f;
+                float size=unit*(.11f+n*.045f);
+                float ox=cx+(float)Math.sin(phase*.7f+n*2.1f)*unit*.13f;
+                float oy=cy+(float)Math.cos(phase*.55f+n*1.7f)*unit*.12f;
+                float rot=phase*.55f+n*.8f+symbolIndex*.035f;
+                float[][] vertices=new float[8][3];
+                for(int v=0;v<8;v++){
+                    vertices[v][0]=((v&1)==0?-1:1)*size;
+                    vertices[v][1]=((v&2)==0?-1:1)*size;
+                    vertices[v][2]=((v&4)==0?-1:1)*size;
+                }
+                float[][] projected=new float[8][2];
+                for(int v=0;v<8;v++){
+                    float x=vertices[v][0], y=vertices[v][1], z=vertices[v][2];
+                    float x1=(float)(x*Math.cos(rot)-z*Math.sin(rot));
+                    float z1=(float)(x*Math.sin(rot)+z*Math.cos(rot));
+                    float y1=(float)(y*Math.cos(rot*.73f)-z1*Math.sin(rot*.73f));
+                    float z2=(float)(y*Math.sin(rot*.73f)+z1*Math.cos(rot*.73f));
+                    float perspective=3.4f/(3.4f+z2/size+depth);
+                    projected[v][0]=ox+x1*perspective;
+                    projected[v][1]=oy+y1*perspective;
+                }
+                paint.setColor(palette[(n+trit+symbolIndex)%palette.length]);
+                paint.setAlpha((int)((95+n*35)*reveal));
+                paint.setStrokeWidth(Math.max(2f,unit*.004f));
+                for(int[] edge:EDGES){
+                    canvas.drawLine(projected[edge[0]][0],projected[edge[0]][1],
+                        projected[edge[1]][0],projected[edge[1]][1],paint);
+                }
+                paint.setStyle(Paint.Style.FILL);
+                paint.setAlpha((int)(95*reveal));
+                canvas.drawCircle(ox,oy,Math.max(2f,size*.035f),paint);
+                paint.setStyle(Paint.Style.STROKE);
+            }
+
+            // Soft central glow, deliberately static in brightness (no flashing).
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(palette[(trit+symbolIndex)%palette.length]);
+            paint.setAlpha((int)(18*reveal));
+            canvas.drawCircle(cx,cy,unit*.12f,paint);
+        }
+    }
 }
