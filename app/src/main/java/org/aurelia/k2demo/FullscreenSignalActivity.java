@@ -23,6 +23,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.Locale;
@@ -87,7 +88,7 @@ public class FullscreenSignalActivity extends Activity {
         geometryView.setVisibility(View.GONE);
         visualStage.addView(canvas, new FrameLayout.LayoutParams(-1, -1));
         visualStage.addView(geometryView, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 420);
         cp.topMargin = 16; cp.bottomMargin = 16;
         root.addView(visualStage, cp);
 
@@ -180,7 +181,10 @@ public class FullscreenSignalActivity extends Activity {
         note = label("All 36 symbols have exact 20–20,000 Hz mappings. Playback is limited to 80–8,000 Hz; lower/higher values remain visible as data only.", 12, 0xFF8794A8, false);
         root.addView(note);
         createSymbolKeyboard(root);
-        setContentView(root);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(root);
+        setContentView(scroll);
     }
 
     /** Build a 6x6 audition keyboard for the complete 0-9/A-Z symbol alphabet. */
