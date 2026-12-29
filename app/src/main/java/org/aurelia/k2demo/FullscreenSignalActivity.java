@@ -10,6 +10,7 @@ import android.media.AudioTrack;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -28,11 +29,15 @@ public class FullscreenSignalActivity extends Activity {
     private boolean running = false;
     private boolean audioEnabled = false;
     private TextView canvas, counter, note;
+    private EditText lightRateInput, soundRateInput;
+    private int lightSlotMs = 1000;
+    private int soundIntervalMs = 1200;
+    private long lastToneAt = 0;
     private AudioTrack track;
     private ValueAnimator animator;
     private static final int[] COLORS = {0xFF101827, 0xFF526985, 0xFFB7CDE5};
     private static final int[] TONES = {440, 554, 659};
-    private static final int VISUAL_SLOT_MS = 850; // gradual transition; intentionally not a strobe
+    // Independent channel rates; visual transitions remain gradual, never strobing.
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -64,6 +69,18 @@ public class FullscreenSignalActivity extends Activity {
 
         counter = label("0 / " + symbols.length() + " symbols", 15, 0xFFB9C8DA, false);
         root.addView(counter);
+        root.addView(label("INDEPENDENT CHANNEL RATES", 14, 0xFF9BBCE8, true));
+
+        root.addView(label("LIGHT RATE • milliseconds per smooth color transition (500–5000)", 12, 0xFFB9C8DA, false));
+        lightRateInput = new EditText(this);
+        configureRateInput(lightRateInput, "1000");
+        root.addView(lightRateInput, new LinearLayout.LayoutParams(-1, 54));
+
+        root.addView(label("SOUND RATE • milliseconds between tones (500–5000)", 12, 0xFFB9C8DA, false));
+        soundRateInput = new EditText(this);
+        configureRateInput(soundRateInput, "1200");
+        root.addView(soundRateInput, new LinearLayout.LayoutParams(-1, 54));
+
         CheckBox audio = new CheckBox(this);
         audio.setText("Enable quiet symbol tones");
         audio.setTextColor(Color.WHITE);
@@ -112,12 +129,39 @@ public class FullscreenSignalActivity extends Activity {
         setContentView(root);
     }
 
+    private void configureRateInput(EditText field, String initial) {
+        field.setSingleLine(true);
+        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        field.setText(initial);
+        field.setTextColor(Color.WHITE);
+        field.setHintTextColor(0xFF8794A8);
+        field.setBackgroundColor(0xFF1B2638);
+    }
+
+    private int parseRate(EditText field, String label) {
+        try {
+            int value = Integer.parseInt(field.getText().toString().trim());
+            if (value < 500 || value > 5000) throw new IllegalArgumentException(label + " must be 500–5000 ms.");
+            return value;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(label + " must be a whole number of milliseconds.");
+        }
+    }
+
     private void startSignal() {
         if (symbols.isEmpty()) {
             note.setText("No encoded symbols received. Return to the main screen and encode text first.");
             return;
         }
+        try {
+            lightSlotMs = parseRate(lightRateInput, "Light rate");
+            soundIntervalMs = parseRate(soundRateInput, "Sound rate");
+        } catch (IllegalArgumentException e) {
+            Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+            return;
+        }
         stopSignal();
+        lastToneAt = 0;
         running = true;
         index = 0;
         tick();
@@ -132,17 +176,21 @@ public class FullscreenSignalActivity extends Activity {
         char symbol = symbols.charAt(index);
         int trit = symbol == '0' ? 0 : symbol == '1' ? 1 : 2;
         canvas.setText("SYMBOL  " + symbol);
-        counter.setText(String.format(Locale.US, "%d / %d  •  %d ms smooth transition", index + 1, symbols.length(), VISUAL_SLOT_MS));
+        counter.setText(String.format(Locale.US, "%d / %d  •  light %d ms  •  sound %d ms interval", index + 1, symbols.length(), lightSlotMs, soundIntervalMs));
         int from = COLORS[trit];
         int to = COLORS[(trit + 1) % COLORS.length];
         if (animator != null) animator.cancel();
         animator = ValueAnimator.ofObject(new ArgbEvaluator(), from, to, from);
-        animator.setDuration(VISUAL_SLOT_MS);
+        animator.setDuration(lightSlotMs);
         animator.addUpdateListener(a -> canvas.setBackgroundColor((Integer)a.getAnimatedValue()));
         animator.start();
-        if (audioEnabled) playTone(TONES[trit], 110);
+        long now = SystemClock.uptimeMillis();
+        if (audioEnabled && (lastToneAt == 0 || now - lastToneAt >= soundIntervalMs)) {
+            playTone(TONES[trit], 110);
+            lastToneAt = now;
+        }
         index++;
-        handler.postDelayed(this::tick, VISUAL_SLOT_MS + 100);
+        handler.postDelayed(this::tick, lightSlotMs + 100);
     }
 
     private void playTone(int frequency, int durationMs) {
