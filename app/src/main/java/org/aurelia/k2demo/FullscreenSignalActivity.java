@@ -1,9 +1,12 @@
 package org.aurelia.k2demo;
 
 import android.app.Activity;
-import android.graphics.Color;
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
@@ -16,10 +19,12 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.Locale;
+import java.util.Random;
 
 public class FullscreenSignalActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -27,12 +32,14 @@ public class FullscreenSignalActivity extends Activity {
     private int index = 0;
     private boolean running = false;
     private boolean audioEnabled = false;
+    private boolean geometryEnabled = true;
     private TextView canvas, counter, note;
+    private GeometryView geometryView;
     private AudioTrack track;
     private ValueAnimator animator;
     private static final int[] COLORS = {0xFF101827, 0xFF526985, 0xFFB7CDE5};
     private static final int[] TONES = {440, 554, 659};
-    private static final int VISUAL_SLOT_MS = 850; // gradual transition; intentionally not a strobe
+    private static final int VISUAL_SLOT_MS = 950; // gradual transitions; intentionally not a strobe
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -52,18 +59,31 @@ public class FullscreenSignalActivity extends Activity {
         root.setPadding(28, 24, 28, 24);
         root.setBackgroundColor(0xFF080D16);
 
-        TextView title = label("K2 / 013  •  FULL-SCREEN LAB", 19, Color.WHITE, true);
+        TextView title = label("K2 / 013  •  GEOMETRIC SIGNAL LAB", 19, Color.WHITE, true);
         root.addView(title);
 
+        FrameLayout visualStage = new FrameLayout(this);
+        geometryView = new GeometryView(this);
+        visualStage.addView(geometryView, new FrameLayout.LayoutParams(-1, -1));
         canvas = label("READY", 30, Color.WHITE, true);
         canvas.setGravity(Gravity.CENTER);
-        canvas.setBackgroundColor(COLORS[0]);
+        visualStage.addView(canvas, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 0, 1f);
         cp.topMargin = 16; cp.bottomMargin = 16;
-        root.addView(canvas, cp);
+        root.addView(visualStage, cp);
 
         counter = label("0 / " + symbols.length() + " symbols", 15, 0xFFB9C8DA, false);
         root.addView(counter);
+        CheckBox geometry = new CheckBox(this);
+        geometry.setText("Show randomized geometric patterns");
+        geometry.setTextColor(Color.WHITE);
+        geometry.setChecked(true);
+        root.addView(geometry);
+        geometry.setOnCheckedChangeListener((b, checked) -> {
+            geometryEnabled = checked;
+            geometryView.setEnabledPatterns(checked);
+        });
+
         CheckBox audio = new CheckBox(this);
         audio.setText("Enable quiet symbol tones");
         audio.setTextColor(Color.WHITE);
@@ -71,7 +91,7 @@ public class FullscreenSignalActivity extends Activity {
         root.addView(audio);
         audio.setOnCheckedChangeListener((b, checked) -> audioEnabled = checked);
 
-        Button start = button("PLAY SMOOTH SIGNAL");
+        Button start = button("PLAY GEOMETRIC SIGNAL");
         root.addView(start);
         start.setOnClickListener(v -> startSignal());
         Button stop = button("STOP");
@@ -107,7 +127,7 @@ public class FullscreenSignalActivity extends Activity {
             }
         });
 
-        note = label("Frequency values outside 80–8,000 Hz are display-only. This phone is not an ultrasound or infrasound instrument.", 12, 0xFF8794A8, false);
+        note = label("Patterns are decorative data visualizations, not mind-programming. Values outside 80–8,000 Hz are display-only.", 12, 0xFF8794A8, false);
         root.addView(note);
         setContentView(root);
     }
@@ -132,13 +152,12 @@ public class FullscreenSignalActivity extends Activity {
         char symbol = symbols.charAt(index);
         int trit = symbol == '0' ? 0 : symbol == '1' ? 1 : 2;
         canvas.setText("SYMBOL  " + symbol);
-        counter.setText(String.format(Locale.US, "%d / %d  •  %d ms smooth transition", index + 1, symbols.length(), VISUAL_SLOT_MS));
-        int from = COLORS[trit];
-        int to = COLORS[(trit + 1) % COLORS.length];
+        counter.setText(String.format(Locale.US, "%d / %d  •  %d ms smooth pattern transition", index + 1, symbols.length(), VISUAL_SLOT_MS));
+        geometryView.setPattern(trit, index);
         if (animator != null) animator.cancel();
-        animator = ValueAnimator.ofObject(new ArgbEvaluator(), from, to, from);
+        animator = ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(VISUAL_SLOT_MS);
-        animator.addUpdateListener(a -> canvas.setBackgroundColor((Integer)a.getAnimatedValue()));
+        animator.addUpdateListener(a -> geometryView.setTransition((Float) a.getAnimatedValue()));
         animator.start();
         if (audioEnabled) playTone(TONES[trit], 110);
         index++;
@@ -152,7 +171,7 @@ public class FullscreenSignalActivity extends Activity {
         short[] samples = new short[count];
         for (int i = 0; i < count; i++) {
             double edge = Math.min(1.0, Math.min(i / 240.0, (count - i) / 360.0));
-            samples[i] = (short)(Math.sin(2.0 * Math.PI * frequency * i / sampleRate) * 900 * Math.max(0, edge));
+            samples[i] = (short)(Math.sin(2.0 * Math.PI * frequency * i / sampleRate) * 700 * Math.max(0, edge));
         }
         try {
             track = new AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, AudioFormat.CHANNEL_OUT_MONO,
@@ -177,10 +196,8 @@ public class FullscreenSignalActivity extends Activity {
         handler.removeCallbacksAndMessages(null);
         if (animator != null) { animator.cancel(); animator = null; }
         releaseTrack();
-        if (canvas != null) {
-            canvas.setText("SIGNAL STOPPED");
-            canvas.setBackgroundColor(COLORS[0]);
-        }
+        if (canvas != null) canvas.setText("SIGNAL STOPPED");
+        if (geometryView != null) geometryView.reset();
     }
 
     private TextView label(String value, int size, int color, boolean bold) {
@@ -196,5 +213,91 @@ public class FullscreenSignalActivity extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, 50);
         p.topMargin = 5; p.bottomMargin = 5; b.setLayoutParams(p); return b;
     }
-    @Override protected void onDestroy() { stopSignal(); getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        stopSignal();
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        super.onDestroy();
+    }
+
+    /** Seeded per symbol so the same K2 stream produces reproducible geometry. */
+    private static final class GeometryView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int trit = 0;
+        private int symbolIndex = 0;
+        private float transition = 1f;
+        private boolean enabledPatterns = true;
+        private final int[] palette = {
+            0xFF101827, 0xFF172A3F, 0xFF244B62, 0xFF397C83,
+            0xFF8DAA91, 0xFFC4B58A, 0xFFB77B68, 0xFF806A9E
+        };
+
+        GeometryView(Activity context) {
+            super(context);
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        void setPattern(int nextTrit, int nextIndex) {
+            trit = nextTrit;
+            symbolIndex = nextIndex;
+            transition = 0f;
+            invalidate();
+        }
+        void setTransition(float value) { transition = value; invalidate(); }
+        void setEnabledPatterns(boolean enabled) { enabledPatterns = enabled; invalidate(); }
+        void reset() { transition = 1f; symbolIndex = 0; trit = 0; invalidate(); }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            int base = palette[trit % palette.length];
+            canvas.drawColor(base);
+            if (!enabledPatterns) return;
+            float alpha = Math.max(0.12f, Math.min(1f, transition));
+            Random random = new Random(0x0135A7L + symbolIndex * 7919L + trit * 104729L);
+            float w = getWidth(), h = getHeight();
+            float cx = w * 0.5f, cy = h * 0.5f;
+            float unit = Math.min(w, h);
+            int count = 12 + trit * 4;
+            for (int i = 0; i < count; i++) {
+                float radius = unit * (0.08f + random.nextFloat() * 0.38f);
+                float x = cx + (random.nextFloat() - 0.5f) * w * 0.72f;
+                float y = cy + (random.nextFloat() - 0.5f) * h * 0.72f;
+                int color = palette[(i + symbolIndex + trit + 1) % palette.length];
+                paint.setColor(color);
+                paint.setAlpha((int)(alpha * (45 + random.nextInt(100))));
+                paint.setStyle((i % 3 == 0) ? Paint.Style.FILL : Paint.Style.STROKE);
+                paint.setStrokeWidth(Math.max(1.5f, unit * 0.004f));
+                paint.setStrokeJoin(Paint.Join.ROUND);
+                int shape = random.nextInt(5);
+                if (shape == 0) {
+                    canvas.drawCircle(x, y, radius * 0.55f, paint);
+                } else if (shape == 1) {
+                    canvas.drawRect(x - radius * 0.55f, y - radius * 0.55f,
+                        x + radius * 0.55f, y + radius * 0.55f, paint);
+                } else {
+                    int sides = shape == 2 ? 3 : shape == 3 ? 6 : 8;
+                    Path path = polygon(x, y, radius * 0.72f, sides, random.nextFloat() * 360f);
+                    canvas.drawPath(path, paint);
+                }
+            }
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(2f, unit * 0.006f));
+            paint.setColor(0x99FFFFFF);
+            paint.setAlpha((int)(90 * alpha));
+            for (int ring = 1; ring <= 3; ring++) {
+                canvas.drawCircle(cx, cy, unit * (0.10f + ring * 0.105f), paint);
+            }
+        }
+
+        private Path polygon(float cx, float cy, float radius, int sides, float rotation) {
+            Path path = new Path();
+            for (int i = 0; i < sides; i++) {
+                double angle = Math.toRadians(rotation + i * 360.0 / sides);
+                float x = cx + (float)Math.cos(angle) * radius;
+                float y = cy + (float)Math.sin(angle) * radius;
+                if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+            }
+            path.close();
+            return path;
+        }
+    }
 }
