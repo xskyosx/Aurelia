@@ -38,7 +38,6 @@ class K2UniversalVerificationTests(unittest.TestCase):
                     source = ROOT / source_name
                     original = work / f"{arch}.o"
                     restored = work / f"{arch}-restored.o"
-                    stream = work / f"{arch}.013"
                     listing = work / f"{arch}.txt"
 
                     metadata = assemble(source, arch, original)
@@ -57,7 +56,7 @@ class K2UniversalVerificationTests(unittest.TestCase):
                     self.assertTrue(listing.is_file())
                     self.assertIn("<k2_add>", rendered)
                     self.assertIn(expected_instruction, rendered)
-                    self.assertRegex(rendered, r"\\bret")
+                    self.assertRegex(rendered, r"\bret")
 
     def test_corrupted_stream_is_rejected(self):
         symbols = encode_binary(b"verification-payload", "arm64")
