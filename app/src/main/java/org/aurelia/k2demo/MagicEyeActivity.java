@@ -18,6 +18,12 @@ import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import java.util.Random;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Locale;
+import java.util.zip.CRC32;
 
 /** Static random-dot autostereogram chamber. No flashing or animated depth changes. */
 public class MagicEyeActivity extends Activity {
@@ -84,9 +90,12 @@ public class MagicEyeActivity extends Activity {
         Button make = button("REGENERATE MAGIC EYE");
         root.addView(make);
         make.setOnClickListener(v -> regenerate());
+        Button verify = button("VERIFY K2 FRAME + GENERATE SHA-256 FINGERPRINT");
+        root.addView(verify);
+        verify.setOnClickListener(v -> verifyFrame());
         status = label("Static stereogram • no flashing • generated locally", 11, 0xFF91A5C5, false);
         root.addView(status);
-        root.addView(label("Tip: relax your focus beyond the image; never strain. A flat preview is available by selecting another object or regenerating.", 11, 0xFF91A5C5, false));
+        root.addView(label("Tip: relax your focus beyond the image; never strain. The verification button checks the frame CRC and computes a SHA-256 payload fingerprint.", 11, 0xFF91A5C5, false));
         setContentView(root);
     }
 
@@ -139,6 +148,66 @@ public class MagicEyeActivity extends Activity {
             "  •  STREAM SYMBOL " + symbolIndex +
             "  •  TRIT " + trit + " (" + depthName + ")" +
             "  •  FRAME BYTE " + byteIndex + " = " + byteSymbols);
+    }
+
+    private void verifyFrame() {
+        if (symbols.isEmpty()) {
+            status.setText("No linked stream. Return to the encoder and create a K2/013 frame first.");
+            return;
+        }
+        try {
+            byte[] frame = decodeSymbolBytes(symbols);
+            if (frame.length < 11 || frame[0] != 'K' || frame[1] != '2' || frame[2] != 1) {
+                throw new IllegalArgumentException("K2 header or version is invalid.");
+            }
+            ByteBuffer header = ByteBuffer.wrap(frame).order(ByteOrder.BIG_ENDIAN);
+            header.position(3);
+            int payloadLength = header.getInt();
+            if (payloadLength < 0 || frame.length != 11L + payloadLength) {
+                throw new IllegalArgumentException("Declared payload length does not match decoded frame.");
+            }
+            CRC32 crc = new CRC32();
+            crc.update(frame, 0, frame.length - 4);
+            long storedCrc = Integer.toUnsignedLong(ByteBuffer.wrap(frame, frame.length - 4, 4)
+                .order(ByteOrder.BIG_ENDIAN).getInt());
+            if (crc.getValue() != storedCrc) {
+                throw new IllegalArgumentException("CRC32 mismatch — frame may be corrupted.");
+            }
+            byte[] payload = new byte[payloadLength];
+            System.arraycopy(frame, 7, payload, 0, payloadLength);
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(payload);
+            String fingerprint = hex(digest);
+            status.setText("FRAME VALID  •  CRC32 OK  •  " + payloadLength + " payload bytes\nSHA-256  " + fingerprint);
+            inspector.setText("Integrity verified. Fingerprint is for the recovered payload; the original 013 stream is unchanged.");
+        } catch (Exception error) {
+            status.setText("VERIFICATION FAILED  •  " + error.getMessage());
+            inspector.setText("Do not trust this frame until its header, length and CRC32 pass.");
+        }
+    }
+
+    private byte[] decodeSymbolBytes(String stream) {
+        if (stream.length() == 0 || stream.length() % 6 != 0) {
+            throw new IllegalArgumentException("Symbol count must be divisible by six.");
+        }
+        byte[] result = new byte[stream.length() / 6];
+        for (int i = 0; i < stream.length(); i += 6) {
+            int value = 0;
+            for (int j = 0; j < 6; j++) {
+                char symbol = stream.charAt(i + j);
+                int digit = symbol == '0' ? 0 : symbol == '1' ? 1 : symbol == '3' ? 2 : -1;
+                if (digit < 0) throw new IllegalArgumentException("Invalid symbol at index " + (i + j) + ".");
+                value = value * 3 + digit;
+            }
+            if (value > 255) throw new IllegalArgumentException("Invalid byte group at symbol " + i + ".");
+            result[i / 6] = (byte)value;
+        }
+        return result;
+    }
+
+    private String hex(byte[] bytes) {
+        StringBuilder out = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) out.append(String.format(Locale.US, "%02x", value & 0xff));
+        return out.toString();
     }
 
     private int[] makeStereogram(int w, int h, int object, int depthStrength, int density, long seed) {
