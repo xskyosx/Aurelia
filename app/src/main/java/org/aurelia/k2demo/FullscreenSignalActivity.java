@@ -47,7 +47,6 @@ public class FullscreenSignalActivity extends Activity {
     private AudioTrack track;
     private ValueAnimator animator;
     private static final int[] COLORS = {0xFF101827, 0xFF526985, 0xFFB7CDE5};
-    private static final int[] TONES = {440, 554, 659};
     // Independent channel rates; visual transitions remain gradual, never strobing.
 
     @Override public void onCreate(Bundle state) {
@@ -106,7 +105,7 @@ public class FullscreenSignalActivity extends Activity {
         root.addView(observatory);
         root.addView(label("5 ms PROCESS TICK  •  smooth display rendering  •  buffered gentle audio", 12, 0xFF9BBCE8, true));
         root.addView(label("ALPHANUMERIC WINDOW  •  0–9 / A–Z", 12, 0xFFB9C8DA, true));
-        root.addView(label("Each six-trit window is interpreted as a base-3 symbol index; reserved values remain visible.", 10, 0xFF8794A8, false));
+        root.addView(label("Five-trit alphabet code • 0–9 / A–Z • logarithmic tone map: 20–20,000 Hz", 10, 0xFF8794A8, false));
         root.addView(label("GEOMETRIC TRANSFORM  •  3x² + 3xy − 3y", 12, 0xFFB9C8DA, true));
         LinearLayout coordinates = new LinearLayout(this);
         coordinates.setOrientation(LinearLayout.HORIZONTAL);
@@ -148,7 +147,7 @@ public class FullscreenSignalActivity extends Activity {
         root.addView(stop);
         stop.setOnClickListener(v -> stopSignal());
 
-        TextView freqTitle = label("FREQUENCY EXPLORER  •  20 Hz–20,000 Hz", 14, 0xFF9BBCE8, true);
+        TextView freqTitle = label("SYMBOL FREQUENCY EXPLORER  •  20 Hz–20,000 Hz", 14, 0xFF9BBCE8, true);
         root.addView(freqTitle);
         EditText hz = new EditText(this);
         hz.setSingleLine(true);
@@ -177,7 +176,7 @@ public class FullscreenSignalActivity extends Activity {
             }
         });
 
-        note = label("Frequency values outside 80–8,000 Hz are display-only. This phone is not an ultrasound or infrasound instrument.", 12, 0xFF8794A8, false);
+        note = label("All 36 symbols have exact 20–20,000 Hz mappings. Playback is limited to 80–8,000 Hz; lower/higher values remain visible as data only.", 12, 0xFF8794A8, false);
         root.addView(note);
         setContentView(root);
     }
@@ -247,11 +246,12 @@ public class FullscreenSignalActivity extends Activity {
             canvas.setSymbol(trit);
             geometryView.setPattern(trit, index);
             geometryView.setFormulaInfluence(formulaInfluence);
-            String window = symbols.substring(index, Math.min(index + 6, symbols.length()));
+            String window = symbols.substring(index, Math.min(index + 5, symbols.length()));
             String alpha = decodeAlphabetWindow(window);
+            double mappedHz = frequencyForSymbol(alpha);
             observatory.setText(String.format(Locale.US,
-                "013[%d] = %s  •  ALPHA %s  •  TRIT %d  •  f=%.3f",
-                index, window, alpha, trit, formulaInfluence));
+                "013[%d] = %s  •  ALPHA %s  •  %.2f Hz  •  f=%.3f",
+                index, window, alpha, mappedHz, formulaInfluence));
             if (animator != null) animator.cancel();
             animator = ValueAnimator.ofFloat(0f, 1f);
             animator.setDuration(lightSlotMs);
@@ -261,11 +261,19 @@ public class FullscreenSignalActivity extends Activity {
             });
             animator.start();
 
-            if (audioEnabled && (lastToneAt == 0 || now - lastToneAt >= soundIntervalMs)) {
-                playTone(TONES[trit], 110);
-                lastToneAt = now;
+            if (audioEnabled && isMappedSymbol(alpha) &&
+                (lastToneAt == 0 || now - lastToneAt >= soundIntervalMs)) {
+                int toneHz = (int)Math.round(mappedHz);
+                if (toneHz >= 80 && toneHz <= 8000) {
+                    playTone(toneHz, 110);
+                    lastToneAt = now;
+                } else {
+                    note.setText(String.format(Locale.US,
+                        "%s maps to %.2f Hz. Frequency retained in the stream map; outside conservative phone-speaker playback band (80–8,000 Hz).",
+                        alpha, mappedHz));
+                }
             }
-            index++;
+            index += 5;
             nextSymbolAt = now + lightSlotMs + 100;
         }
 
@@ -278,9 +286,9 @@ public class FullscreenSignalActivity extends Activity {
         handler.postDelayed(this::tick, PROCESS_TICK_MS);
     }
 
-    /** Decode one six-trit base-3 window into 0-9 or A-Z without altering the source stream. */
+    /** Decode one five-trit base-3 window into 0-9 or A-Z without altering the source stream. */
     private String decodeAlphabetWindow(String window) {
-        if (window.length() != 6) return "partial";
+        if (window.length() != 5) return "partial";
         int value = 0;
         for (int i = 0; i < window.length(); i++) {
             char c = window.charAt(i);
@@ -291,6 +299,20 @@ public class FullscreenSignalActivity extends Activity {
         if (value < 10) return Character.toString((char)('0' + value));
         if (value < 36) return Character.toString((char)('A' + value - 10));
         return "reserved:" + value;
+    }
+
+    private boolean isMappedSymbol(String symbol) {
+        return symbol != null && symbol.length() == 1 &&
+            ((symbol.charAt(0) >= '0' && symbol.charAt(0) <= '9') ||
+             (symbol.charAt(0) >= 'A' && symbol.charAt(0) <= 'Z'));
+    }
+
+    /** Map 36 symbols evenly in log-frequency space, including exact 20 Hz and 20 kHz endpoints. */
+    private double frequencyForSymbol(String symbol) {
+        if (!isMappedSymbol(symbol)) return 0.0;
+        char c = symbol.charAt(0);
+        int ordinal = c >= '0' && c <= '9' ? c - '0' : 10 + c - 'A';
+        return 20.0 * Math.pow(1000.0, ordinal / 35.0);
     }
 
     /** User expression 1*x*(x*3+y*3)+(0*3-y*3), simplified exactly. */
