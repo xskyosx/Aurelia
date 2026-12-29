@@ -22,6 +22,8 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.Locale;
@@ -34,7 +36,7 @@ public class FullscreenSignalActivity extends Activity {
     private boolean audioEnabled = false;
     private KaleidoscopeView canvas;
     private GeometryView geometryView;
-    private TextView counter, note, observatory, formulaReadout;
+    private TextView counter, note, observatory, formulaReadout, keyboardReadout;
     private EditText lightRateInput, soundRateInput, xInput, yInput;
     private static final int PROCESS_TICK_MS = 5;
     private long tickCounter = 0;
@@ -47,7 +49,6 @@ public class FullscreenSignalActivity extends Activity {
     private AudioTrack track;
     private ValueAnimator animator;
     private static final int[] COLORS = {0xFF101827, 0xFF526985, 0xFFB7CDE5};
-    private static final int[] TONES = {440, 554, 659};
     // Independent channel rates; visual transitions remain gradual, never strobing.
 
     @Override public void onCreate(Bundle state) {
@@ -87,7 +88,7 @@ public class FullscreenSignalActivity extends Activity {
         geometryView.setVisibility(View.GONE);
         visualStage.addView(canvas, new FrameLayout.LayoutParams(-1, -1));
         visualStage.addView(geometryView, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 420);
         cp.topMargin = 16; cp.bottomMargin = 16;
         root.addView(visualStage, cp);
 
@@ -106,7 +107,7 @@ public class FullscreenSignalActivity extends Activity {
         root.addView(observatory);
         root.addView(label("5 ms PROCESS TICK  •  smooth display rendering  •  buffered gentle audio", 12, 0xFF9BBCE8, true));
         root.addView(label("ALPHANUMERIC WINDOW  •  0–9 / A–Z", 12, 0xFFB9C8DA, true));
-        root.addView(label("Each six-trit window is interpreted as a base-3 symbol index; reserved values remain visible.", 10, 0xFF8794A8, false));
+        root.addView(label("Six-trit byte window • symbol class = byte mod 36 • 0–9 / A–Z • 20–20,000 Hz", 10, 0xFF8794A8, false));
         root.addView(label("GEOMETRIC TRANSFORM  •  3x² + 3xy − 3y", 12, 0xFFB9C8DA, true));
         LinearLayout coordinates = new LinearLayout(this);
         coordinates.setOrientation(LinearLayout.HORIZONTAL);
@@ -135,7 +136,7 @@ public class FullscreenSignalActivity extends Activity {
         root.addView(soundRateInput, new LinearLayout.LayoutParams(-1, 54));
 
         CheckBox audio = new CheckBox(this);
-        audio.setText("Enable quiet symbol tones");
+        audio.setText("Enable quiet symbol tones + keyboard preview");
         audio.setTextColor(Color.WHITE);
         audio.setChecked(false);
         root.addView(audio);
@@ -148,7 +149,7 @@ public class FullscreenSignalActivity extends Activity {
         root.addView(stop);
         stop.setOnClickListener(v -> stopSignal());
 
-        TextView freqTitle = label("FREQUENCY EXPLORER  •  20 Hz–20,000 Hz", 14, 0xFF9BBCE8, true);
+        TextView freqTitle = label("SYMBOL FREQUENCY EXPLORER  •  20 Hz–20,000 Hz", 14, 0xFF9BBCE8, true);
         root.addView(freqTitle);
         EditText hz = new EditText(this);
         hz.setSingleLine(true);
@@ -177,9 +178,76 @@ public class FullscreenSignalActivity extends Activity {
             }
         });
 
-        note = label("Frequency values outside 80–8,000 Hz are display-only. This phone is not an ultrasound or infrasound instrument.", 12, 0xFF8794A8, false);
+        note = label("All 36 symbols have exact 20–20,000 Hz mappings. Playback is limited to 80–8,000 Hz; lower/higher values remain visible as data only.", 12, 0xFF8794A8, false);
         root.addView(note);
-        setContentView(root);
+        createSymbolKeyboard(root);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(root);
+        setContentView(scroll);
+    }
+
+    /** Build a 6x6 audition keyboard for the complete 0-9/A-Z symbol alphabet. */
+    private void createSymbolKeyboard(LinearLayout root) {
+        root.addView(label("K2 ALPHANUMERIC TONE KEYBOARD", 15, 0xFF9BBCE8, true));
+        root.addView(label("Tap any key to inspect its log-spaced frequency and geometric signature.", 11, 0xFF8794A8, false));
+        keyboardReadout = label("SELECT A SYMBOL  •  audio preview is opt-in", 13, 0xFF62F5B0, true);
+        root.addView(keyboardReadout);
+
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(6);
+        grid.setRowCount(6);
+        grid.setUseDefaultMargins(false);
+        String alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        for (int i = 0; i < alphabet.length(); i++) {
+            final char symbol = alphabet.charAt(i);
+            Button key = new Button(this);
+            key.setText(Character.toString(symbol));
+            key.setTextSize(15);
+            key.setTextColor(Color.WHITE);
+            key.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                new int[] {0xFF42E8FF, 0xFF8B7CFF, 0xFFFF65C8, 0xFF62F5B0, 0xFFFFC857, 0xFF7AA7FF}[i % 6]));
+            GridLayout.LayoutParams params = new GridLayout.LayoutParams(
+                GridLayout.spec(i / 6), GridLayout.spec(i % 6, 1f));
+            params.width = 0;
+            params.height = 48;
+            params.setMargins(3, 3, 3, 3);
+            grid.addView(key, params);
+            key.setOnClickListener(v -> previewAlphabetSymbol(symbol));
+        }
+        root.addView(grid, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Inspect a symbol and update the live geometry; audio remains explicitly opt-in. */
+    private void previewAlphabetSymbol(char symbol) {
+        String value = Character.toString(symbol);
+        double hz = frequencyForSymbol(value);
+        int ordinal = symbol >= '0' && symbol <= '9'
+            ? symbol - '0' : 10 + symbol - 'A';
+        int tritClass = ordinal % 3;
+        double signature = formulaInfluence + (ordinal - 17.5) / 35.0;
+
+        keyboardReadout.setText(String.format(Locale.US,
+            "KEY %s  •  %.2f Hz  •  CLASS %d/3  •  GEO %.3f",
+            value, hz, tritClass, signature));
+        canvas.setCaption("KEY  " + value + "  •  " + String.format(Locale.US, "%.1f Hz", hz));
+        canvas.setSymbol(tritClass);
+        canvas.setProgress(1f);
+        geometryView.setPattern(tritClass, ordinal);
+        geometryView.setFormulaInfluence(signature);
+        geometryView.setTransition(1f);
+
+        if (!audioEnabled) {
+            note.setText("Selected " + value + " = " + String.format(Locale.US, "%.2f", hz) +
+                " Hz. Turn on “Enable quiet symbol tones + keyboard preview” to audition supported tones.");
+        } else if (hz >= 80.0 && hz <= 8000.0) {
+            playTone((int)Math.round(hz), 180);
+            note.setText("Previewing " + value + " at " + String.format(Locale.US, "%.2f", hz) +
+                " Hz, low amplitude. Device speaker response varies.");
+        } else {
+            note.setText(value + " maps to " + String.format(Locale.US, "%.2f", hz) +
+                " Hz. Kept as a frequency identity; outside the conservative 80–8,000 Hz playback band.");
+        }
     }
 
     private void configureRateInput(EditText field, String initial) {
@@ -249,9 +317,10 @@ public class FullscreenSignalActivity extends Activity {
             geometryView.setFormulaInfluence(formulaInfluence);
             String window = symbols.substring(index, Math.min(index + 6, symbols.length()));
             String alpha = decodeAlphabetWindow(window);
+            double mappedHz = frequencyForSymbol(alpha);
             observatory.setText(String.format(Locale.US,
-                "013[%d] = %s  •  ALPHA %s  •  TRIT %d  •  f=%.3f",
-                index, window, alpha, trit, formulaInfluence));
+                "013[%d] = %s  •  ALPHA %s  •  %.2f Hz  •  f=%.3f",
+                index, window, alpha, mappedHz, formulaInfluence));
             if (animator != null) animator.cancel();
             animator = ValueAnimator.ofFloat(0f, 1f);
             animator.setDuration(lightSlotMs);
@@ -261,11 +330,19 @@ public class FullscreenSignalActivity extends Activity {
             });
             animator.start();
 
-            if (audioEnabled && (lastToneAt == 0 || now - lastToneAt >= soundIntervalMs)) {
-                playTone(TONES[trit], 110);
-                lastToneAt = now;
+            if (audioEnabled && isMappedSymbol(alpha) &&
+                (lastToneAt == 0 || now - lastToneAt >= soundIntervalMs)) {
+                int toneHz = (int)Math.round(mappedHz);
+                if (toneHz >= 80 && toneHz <= 8000) {
+                    playTone(toneHz, 110);
+                    lastToneAt = now;
+                } else {
+                    note.setText(String.format(Locale.US,
+                        "%s maps to %.2f Hz. Frequency retained in the stream map; outside conservative phone-speaker playback band (80–8,000 Hz).",
+                        alpha, mappedHz));
+                }
             }
-            index++;
+            index += 6;
             nextSymbolAt = now + lightSlotMs + 100;
         }
 
@@ -278,7 +355,7 @@ public class FullscreenSignalActivity extends Activity {
         handler.postDelayed(this::tick, PROCESS_TICK_MS);
     }
 
-    /** Decode one six-trit base-3 window into 0-9 or A-Z without altering the source stream. */
+    /** Decode one six-trit byte and map its display class to 0-9/A-Z; source bytes stay unchanged. */
     private String decodeAlphabetWindow(String window) {
         if (window.length() != 6) return "partial";
         int value = 0;
@@ -288,9 +365,24 @@ public class FullscreenSignalActivity extends Activity {
             if (digit < 0) return "invalid";
             value = value * 3 + digit;
         }
-        if (value < 10) return Character.toString((char)('0' + value));
-        if (value < 36) return Character.toString((char)('A' + value - 10));
-        return "reserved:" + value;
+        if (value > 255) return "invalid:" + value;
+        int symbolIndex = value % 36;
+        if (symbolIndex < 10) return Character.toString((char)('0' + symbolIndex));
+        return Character.toString((char)('A' + symbolIndex - 10));
+    }
+
+    private boolean isMappedSymbol(String symbol) {
+        return symbol != null && symbol.length() == 1 &&
+            ((symbol.charAt(0) >= '0' && symbol.charAt(0) <= '9') ||
+             (symbol.charAt(0) >= 'A' && symbol.charAt(0) <= 'Z'));
+    }
+
+    /** Map 36 symbols evenly in log-frequency space, including exact 20 Hz and 20 kHz endpoints. */
+    private double frequencyForSymbol(String symbol) {
+        if (!isMappedSymbol(symbol)) return 0.0;
+        char c = symbol.charAt(0);
+        int ordinal = c >= '0' && c <= '9' ? c - '0' : 10 + c - 'A';
+        return 20.0 * Math.pow(1000.0, ordinal / 35.0);
     }
 
     /** User expression 1*x*(x*3+y*3)+(0*3-y*3), simplified exactly. */
