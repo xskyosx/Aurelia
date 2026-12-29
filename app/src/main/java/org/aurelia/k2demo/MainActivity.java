@@ -110,6 +110,17 @@ public class MainActivity extends Activity {
         root.addView(decode);
         decode.setOnClickListener(v -> decode());
 
+        Button magicEye = button("OPEN STREAM-LINKED MAGIC EYE");
+        root.addView(magicEye);
+        magicEye.setOnClickListener(v -> {
+            if (symbols.isEmpty()) encode();
+            if (!symbols.isEmpty()) {
+                Intent intent = new Intent(this, MagicEyeActivity.class);
+                intent.putExtra("symbols", symbols);
+                startActivity(intent);
+            }
+        });
+
         audioCheck = new CheckBox(this);
         audioCheck.setText("Play matching audio tones (quiet)");
         audioCheck.setTextColor(Color.WHITE);
