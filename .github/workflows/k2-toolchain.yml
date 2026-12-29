@@ -1,8 +1,10 @@
-name: K2 Multi-Architecture Toolchain
+name: K2 Universal Verification
 
 on:
   push:
-    branches: [feat/k2-multi-arch-assembler]
+    branches:
+      - feat/k2-multi-arch-assembler
+      - feat/k2-universal-verification
   pull_request:
     branches: [aurelia]
   workflow_dispatch:
@@ -11,26 +13,43 @@ permissions:
   contents: read
 
 jobs:
-  toolchain:
+  k2-universal-verification:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Install LLVM toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y clang llvm
+
       - name: Run K2B/013 transport tests
         run: python3 -m unittest discover -s tests -p 'test_k2_toolchain.py' -v
-      - name: Assemble and disassemble all supported architectures
+
+      - name: Run K2 Universal Verification Engine tests
+        run: python3 -m unittest discover -s tests -p 'test_k2_universal_verification.py' -v
+
+      - name: Verify CLI pipeline on all architectures
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
+          mkdir -p build/uve
+
           for arch in arm64 x86_64 riscv64; do
-            python3 -m k2_signal.toolchain assemble "examples/k2_add_${arch}.s" --arch "${arch}" --out "build/k2_add_${arch}.o"
-            python3 -m k2_signal.toolchain disassemble "build/k2_add_${arch}.o" --arch "${arch}" --out "build/k2_add_${arch}.txt"
-            test -s "build/k2_add_${arch}.txt"
+            case "$arch" in
+              arm64) source="examples/k2_add_aarch64.s"; expected="add" ;;
+              x86_64) source="examples/k2_add_x86_64.s"; expected="leaq" ;;
+              riscv64) source="examples/k2_add_riscv64.s"; expected="add" ;;
+            esac
+
+            echo "=== K2 UVE: $arch ==="
+            python3 -m k2_signal.toolchain assemble "$source" --arch "$arch" --out "build/uve/$arch.o"
+            python3 -m k2_signal.toolchain encode-binary "build/uve/$arch.o" --arch "$arch" --out "build/uve/$arch.013"
+            python3 -m k2_signal.toolchain decode-binary "build/uve/$arch.013" --out "build/uve/$arch-restored.o"
+            cmp "build/uve/$arch.o" "build/uve/$arch-restored.o"
+
+            python3 -m k2_signal.toolchain disassemble "build/uve/$arch-restored.o" --arch "$arch" --out "build/uve/$arch.txt"
+            grep -q '<k2_add>' "build/uve/$arch.txt"
+            grep -Eq "[[:space:]]$expected[[:space:]]" "build/uve/$arch.txt"
+            echo "$arch: UNIVERSAL VERIFICATION PASS"
           done
-      - name: Verify exact binary round trip
-        run: |
-          python3 -m k2_signal.toolchain encode-binary build/k2_add_arm64.o --arch arm64 --out build/k2_add_arm64.013
-          python3 -m k2_signal.toolchain decode-binary build/k2_add_arm64.013 --out build/k2_add_arm64-restored.o
-          cmp build/k2_add_arm64.o build/k2_add_arm64-restored.o
