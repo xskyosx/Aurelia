@@ -34,8 +34,13 @@ public class FullscreenSignalActivity extends Activity {
     private boolean audioEnabled = false;
     private KaleidoscopeView canvas;
     private GeometryView geometryView;
-    private TextView counter, note;
-    private EditText lightRateInput, soundRateInput;
+    private TextView counter, note, observatory, formulaReadout;
+    private EditText lightRateInput, soundRateInput, xInput, yInput;
+    private static final int PROCESS_TICK_MS = 5;
+    private long tickCounter = 0;
+    private long nextSymbolAt = 0;
+    private long lastUiRefreshAt = 0;
+    private double formulaInfluence = 0.0;
     private int lightSlotMs = 1000;
     private int soundIntervalMs = 1200;
     private long lastToneAt = 0;
@@ -97,6 +102,21 @@ public class FullscreenSignalActivity extends Activity {
 
         counter = label("0 / " + symbols.length() + " symbols", 15, 0xFFB9C8DA, false);
         root.addView(counter);
+        observatory = label("013 OBSERVATORY  •  waiting for stream", 12, 0xFF62F5B0, false);
+        root.addView(observatory);
+        root.addView(label("5 ms PROCESS TICK  •  smooth display rendering  •  buffered gentle audio", 12, 0xFF9BBCE8, true));
+        root.addView(label("ALPHANUMERIC WINDOW  •  0–9 / A–Z", 12, 0xFFB9C8DA, true));
+        root.addView(label("Each six-trit window is interpreted as a base-3 symbol index; reserved values remain visible.", 10, 0xFF8794A8, false));
+        root.addView(label("GEOMETRIC TRANSFORM  •  3x² + 3xy − 3y", 12, 0xFFB9C8DA, true));
+        LinearLayout coordinates = new LinearLayout(this);
+        coordinates.setOrientation(LinearLayout.HORIZONTAL);
+        xInput = new EditText(this); configureRateInput(xInput, "1"); xInput.setHint("x");
+        yInput = new EditText(this); configureRateInput(yInput, "2"); yInput.setHint("y");
+        coordinates.addView(xInput, new LinearLayout.LayoutParams(0, 54, 1f));
+        coordinates.addView(yInput, new LinearLayout.LayoutParams(0, 54, 1f));
+        root.addView(coordinates);
+        formulaReadout = label("f(x,y) = 3x² + 3xy − 3y", 11, 0xFFFFC857, false);
+        root.addView(formulaReadout);
         root.addView(label("INDEPENDENT CHANNEL RATES", 14, 0xFF9BBCE8, true));
 
         root.addView(label("LIGHT RATE • milliseconds per smooth color transition (500–5000)", 12, 0xFFB9C8DA, false));
@@ -184,6 +204,7 @@ public class FullscreenSignalActivity extends Activity {
         try {
             lightSlotMs = parseRate(lightRateInput, "Light rate");
             soundIntervalMs = parseRate(soundRateInput, "Sound rate");
+            updateFormula();
         } catch (IllegalArgumentException e) {
             Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
             return;
@@ -192,33 +213,99 @@ public class FullscreenSignalActivity extends Activity {
         lastToneAt = 0;
         running = true;
         index = 0;
+        tickCounter = 0;
+        nextSymbolAt = SystemClock.uptimeMillis();
+        lastUiRefreshAt = 0;
         tick();
     }
 
+    /**
+     * The 5 ms cadence is a logical processing clock only. It never drives 200 Hz
+     * screen flashes or 200 Hz audio pulses; visuals are smoothly animated and
+     * audio is emitted as a quiet, buffered event on symbol boundaries.
+     */
     private void tick() {
-        if (!running || index >= symbols.length()) {
-            stopSignal();
-            counter.setText("Signal complete • " + symbols.length() + " symbols");
-            return;
-        }
-        char symbol = symbols.charAt(index);
-        int trit = symbol == '0' ? 0 : symbol == '1' ? 1 : 2;
-        canvas.setCaption("SYMBOL  " + symbol);
-        canvas.setSymbol(trit);
-        geometryView.setPattern(trit, index);
-        counter.setText(String.format(Locale.US, "%d / %d  •  light %d ms  •  sound %d ms interval", index + 1, symbols.length(), lightSlotMs, soundIntervalMs));
-        if (animator != null) animator.cancel();
-        animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(lightSlotMs);
-        animator.addUpdateListener(a -> { canvas.setProgress((Float)a.getAnimatedValue()); geometryView.setTransition((Float)a.getAnimatedValue()); });
-        animator.start();
+        if (!running) return;
         long now = SystemClock.uptimeMillis();
-        if (audioEnabled && (lastToneAt == 0 || now - lastToneAt >= soundIntervalMs)) {
-            playTone(TONES[trit], 110);
-            lastToneAt = now;
+        tickCounter++;
+
+        if (now >= nextSymbolAt) {
+            if (index >= symbols.length()) {
+                stopSignal();
+                counter.setText("Signal complete • " + symbols.length() + " symbols • " + tickCounter + " process ticks");
+                observatory.setText("013 OBSERVATORY  •  stream complete");
+                return;
+            }
+            char symbol = symbols.charAt(index);
+            int trit = symbol == '0' ? 0 : symbol == '1' ? 1 : 2;
+            canvas.setCaption("SYMBOL  " + symbol);
+            canvas.setSymbol(trit);
+            geometryView.setPattern(trit, index);
+            geometryView.setFormulaInfluence(formulaInfluence);
+            String window = symbols.substring(index, Math.min(index + 6, symbols.length()));
+            String alpha = decodeAlphabetWindow(window);
+            observatory.setText(String.format(Locale.US,
+                "013[%d] = %s  •  ALPHA %s  •  TRIT %d  •  f=%.3f",
+                index, window, alpha, trit, formulaInfluence));
+            if (animator != null) animator.cancel();
+            animator = ValueAnimator.ofFloat(0f, 1f);
+            animator.setDuration(lightSlotMs);
+            animator.addUpdateListener(a -> {
+                canvas.setProgress((Float)a.getAnimatedValue());
+                geometryView.setTransition((Float)a.getAnimatedValue());
+            });
+            animator.start();
+
+            if (audioEnabled && (lastToneAt == 0 || now - lastToneAt >= soundIntervalMs)) {
+                playTone(TONES[trit], 110);
+                lastToneAt = now;
+            }
+            index++;
+            nextSymbolAt = now + lightSlotMs + 100;
         }
-        index++;
-        handler.postDelayed(this::tick, lightSlotMs + 100);
+
+        if (now - lastUiRefreshAt >= 100) {
+            counter.setText(String.format(Locale.US,
+                "%d / %d symbols  •  5 ms tick #%d  •  light %d ms  •  audio interval %d ms",
+                index, symbols.length(), tickCounter, lightSlotMs, soundIntervalMs));
+            lastUiRefreshAt = now;
+        }
+        handler.postDelayed(this::tick, PROCESS_TICK_MS);
+    }
+
+    /** Decode one six-trit base-3 window into 0-9 or A-Z without altering the source stream. */
+    private String decodeAlphabetWindow(String window) {
+        if (window.length() != 6) return "partial";
+        int value = 0;
+        for (int i = 0; i < window.length(); i++) {
+            char c = window.charAt(i);
+            int digit = c == '0' ? 0 : c == '1' ? 1 : c == '3' ? 2 : -1;
+            if (digit < 0) return "invalid";
+            value = value * 3 + digit;
+        }
+        if (value < 10) return Character.toString((char)('0' + value));
+        if (value < 36) return Character.toString((char)('A' + value - 10));
+        return "reserved:" + value;
+    }
+
+    /** User expression 1*x*(x*3+y*3)+(0*3-y*3), simplified exactly. */
+    private double evaluateGeometryFormula(double x, double y) {
+        return 1.0 * x * (x * 3.0 + y * 3.0) + (0.0 * 3.0 - y * 3.0);
+    }
+
+    private void updateFormula() {
+        try {
+            double x = Double.parseDouble(xInput.getText().toString().trim());
+            double y = Double.parseDouble(yInput.getText().toString().trim());
+            formulaInfluence = evaluateGeometryFormula(x, y);
+            if (!Double.isFinite(formulaInfluence)) throw new IllegalArgumentException("Non-finite result");
+            formulaReadout.setText(String.format(Locale.US,
+                "f(x,y) = 3x² + 3xy − 3y  •  x=%.3f  y=%.3f  →  %.3f",
+                x, y, formulaInfluence));
+        } catch (Exception e) {
+            formulaReadout.setText("Enter finite numeric x and y values.");
+            formulaInfluence = 0.0;
+        }
     }
 
     private void playTone(int frequency, int durationMs) {
@@ -283,6 +370,7 @@ public class FullscreenSignalActivity extends Activity {
         private int symbolIndex = 0;
         private float transition = 1f;
         private float phase = 0f;
+        private float formulaOffset = 0f;
         private boolean enabledPatterns = true;
         private boolean motionEnabled = true;
         private ValueAnimator motionAnimator;
@@ -312,6 +400,11 @@ public class FullscreenSignalActivity extends Activity {
             trit = nextTrit; symbolIndex = nextIndex; transition = 0f; invalidate();
         }
         void setTransition(float value) { transition = value; invalidate(); }
+        void setFormulaInfluence(double value) {
+            double wrapped = Math.atan(value) / Math.PI;
+            formulaOffset = (float)wrapped;
+            invalidate();
+        }
         void setEnabledPatterns(boolean enabled) { enabledPatterns = enabled; invalidate(); }
         void setMotionEnabled(boolean enabled) {
             motionEnabled = enabled;
@@ -353,7 +446,7 @@ public class FullscreenSignalActivity extends Activity {
                 paint.setStrokeWidth(Math.max(1f,unit*(.0015f+z*.003f)));
                 Path hex=new Path();
                 for(int k=0;k<6;k++){
-                    double a=Math.toRadians(k*60 + phase*18 + symbolIndex*7);
+                    double a=Math.toRadians(k*60 + phase*18 + symbolIndex*7 + formulaOffset*90);
                     float x=cx+(float)Math.cos(a)*radius;
                     float y=cy+(float)Math.sin(a)*radius;
                     if(k==0)hex.moveTo(x,y);else hex.lineTo(x,y);
@@ -372,7 +465,7 @@ public class FullscreenSignalActivity extends Activity {
                 float size=unit*(.11f+n*.045f);
                 float ox=cx+(float)Math.sin(phase*.7f+n*2.1f)*unit*.13f;
                 float oy=cy+(float)Math.cos(phase*.55f+n*1.7f)*unit*.12f;
-                float rot=phase*.55f+n*.8f+symbolIndex*.035f;
+                float rot=phase*.55f+n*.8f+symbolIndex*.035f+formulaOffset*.7f;
                 float[][] vertices=new float[8][3];
                 for(int v=0;v<8;v++){
                     vertices[v][0]=((v&1)==0?-1:1)*size;
