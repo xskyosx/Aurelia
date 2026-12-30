@@ -76,11 +76,12 @@ The existing Command Center is a browser interface, not yet a full Imagine OS sh
 - [x] Inspect the existing repository structure, Command Center, OS notes, Android notes, and CI workflows.
 - [x] Create an isolated feature branch from the current AURÉLIA integration branch.
 - [x] Record the architecture, module contracts, platform targets, and safety boundaries.
-- [ ] Add a machine-readable module manifest with stable IDs, capabilities, status, and launch targets.
+- [x] Add a machine-readable module manifest with stable IDs, capabilities, status, and launch targets (`imagine_os/modules.json`).
 - [ ] Upgrade the existing Command Center into the IMAGINE OS landing surface without breaking the current local bridge.
 - [ ] Add responsive Fold5 portrait/unfolded and desktop navigation states.
 - [ ] Add module health states that are sourced from real adapters, never hardcoded as operational.
-- [ ] Add automated checks for navigation, manifest validity, accessibility basics, and bridge origin restrictions.
+- [x] Add a standard-library unit test for manifest validity (`tests/test_imagine_os_manifest.py`).
+- [ ] Add automated checks for navigation, accessibility basics, and bridge origin restrictions.
 
 ### Phase 002 — Fold5 and Linux adapters
 - [ ] Audit the Android launcher package, application IDs, permissions, and build workflow.
