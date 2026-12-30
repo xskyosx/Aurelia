@@ -1,6 +1,6 @@
 # AURÉLIA IMAGINE OS — Phase 001 Command Deck
 
-**Status:** Architecture baseline committed to the feature branch.  
+**Status:** Phase 001 command deck and searchable 35-program catalog implemented on the feature branch; review and CI validation pending.  
 **First target:** Samsung Galaxy Z Fold5 + Linux desktop compatibility.  
 **Visual direction:** Obsidian glass, violet/cyan holographic geometry, restrained motion.  
 **Integration host:** AURÉLIA.  
@@ -77,8 +77,8 @@ The existing Command Center is a browser interface, not yet a full Imagine OS sh
 - [x] Create an isolated feature branch from the current AURÉLIA integration branch.
 - [x] Record the architecture, module contracts, platform targets, and safety boundaries.
 - [x] Add a machine-readable module manifest with stable IDs, capabilities, status, and launch targets (`imagine_os/modules.json`).
-- [ ] Upgrade the existing Command Center into the IMAGINE OS landing surface without breaking the current local bridge.
-- [ ] Add responsive Fold5 portrait/unfolded and desktop navigation states.
+- [x] Add a standalone IMAGINE OS landing surface while preserving the existing Command Center and local bridge.
+- [x] Add responsive Fold5 portrait/unfolded and desktop layouts.
 - [ ] Add module health states that are sourced from real adapters, never hardcoded as operational.
 - [x] Add a standard-library unit test for manifest validity (`tests/test_imagine_os_manifest.py`).
 - [ ] Add automated checks for navigation, accessibility basics, and bridge origin restrictions.
