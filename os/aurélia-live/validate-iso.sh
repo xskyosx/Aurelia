@@ -20,23 +20,27 @@ iso="${isos[0]}"
 [[ -s "$iso" ]] || fail "ISO is empty: $iso"
 pass "single non-empty ISO: $iso"
 
-# xorriso's -find requires an explicit -exec action; -print is not a
-# supported find action and causes xorriso to exit with status 5.
-list_iso() {
-  xorriso -indev "$iso" -find / -name "$1" -exec echo 2>/dev/null
+# Search the live/ directory. Debian live-build may retain the kernel package
+# version in the filename (for example vmlinuz-6.12.x), rather than creating
+# an unversioned vmlinuz alias. Accept either form, but never a file outside
+# the live boot directory.
+list_live_files() {
+  xorriso -indev "$iso" -find /live -name "$1" -exec echo 2>/dev/null
 }
 
-filesystem="$(list_iso filesystem.squashfs)" || fail "xorriso could not search the ISO for filesystem.squashfs"
+filesystem="$(xorriso -indev "$iso" -find / -name filesystem.squashfs -exec echo 2>/dev/null)" || fail "xorriso could not search the ISO for filesystem.squashfs"
 [[ -n "$filesystem" ]] || fail "live root filesystem (filesystem.squashfs) is missing"
 pass "live root filesystem present"
 
-kernel="$(list_iso vmlinuz)" || fail "xorriso could not search the ISO for vmlinuz"
-[[ -n "$kernel" ]] || fail "Linux kernel (vmlinuz) is missing"
-pass "Linux kernel present"
+kernel="$(list_live_files 'vmlinuz*')" || fail "xorriso could not search /live for a Linux kernel"
+[[ -n "$kernel" ]] || fail "Linux kernel (vmlinuz or vmlinuz-<version>) is missing from /live"
+printf '%s\n' "$kernel"
+pass "Linux kernel present in /live"
 
-initrd="$(list_iso initrd.img)" || fail "xorriso could not search the ISO for initrd.img"
-[[ -n "$initrd" ]] || fail "initramfs (initrd.img) is missing"
-pass "initramfs present"
+initrd="$(list_live_files 'initrd.img*')" || fail "xorriso could not search /live for an initramfs"
+[[ -n "$initrd" ]] || fail "initramfs (initrd.img or initrd.img-<version>) is missing from /live"
+printf '%s\n' "$initrd"
+pass "initramfs present in /live"
 
 boot_report="$(xorriso -indev "$iso" -report_el_torito plain 2>&1)" || fail "xorriso could not read El Torito boot metadata"
 printf '%s\n' "$boot_report"
