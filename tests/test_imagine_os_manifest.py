@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "imagine_os" / "modules.json"
+PUBLISHED_MANIFEST = ROOT / "site" / "modules.json"
 ALLOWED_STATUSES = {
     "available",
     "source_present",
@@ -24,6 +25,10 @@ class ImagineOSManifestTests(unittest.TestCase):
         self.assertEqual(self.data["schema_version"], 1)
         self.assertEqual(self.data["product"], "AURELIA_IMAGINE_OS")
         self.assertEqual(self.data["default_mode"], "offline")
+
+    def test_published_catalog_matches_canonical_manifest(self):
+        published = json.loads(PUBLISHED_MANIFEST.read_text(encoding="utf-8"))
+        self.assertEqual(published, self.data)
 
     def test_module_ids_are_unique_and_nonempty(self):
         modules = self.data["modules"]
