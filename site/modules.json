@@ -1,0 +1,644 @@
+{
+  "schema_version": 1,
+  "product": "AURELIA_IMAGINE_OS",
+  "default_mode": "offline",
+  "modules": [
+    {
+      "id": "aurelia.command-deck",
+      "name": "AURÉLIA Command Deck",
+      "status": "available",
+      "capabilities": [
+        "navigation",
+        "module-registry",
+        "local-bridge-client"
+      ],
+      "launch": {
+        "kind": "web",
+        "path": "site/imagine-os.html",
+        "url": "imagine-os.html"
+      },
+      "health_source": "browser-runtime",
+      "description": "Unified home screen and module catalog"
+    },
+    {
+      "id": "aurelia.core",
+      "name": "AURÉLIA Core",
+      "status": "source_present",
+      "capabilities": [
+        "local-assistant",
+        "deterministic-fallback"
+      ],
+      "launch": {
+        "kind": "python",
+        "command": "python3 -m ai_core.runtime",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/ai_core/runtime.py"
+      },
+      "health_source": "local-runtime-adapter"
+    },
+    {
+      "id": "luna.suite",
+      "name": "LUNA Systems Suite",
+      "status": "source_present",
+      "capabilities": [
+        "symbol-lab",
+        "bounded-vm",
+        "memory-ledger",
+        "mission-control"
+      ],
+      "launch": {
+        "kind": "python",
+        "command": "python3 -m luna_suite.mission_control",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/luna_suite/mission_control.py"
+      },
+      "health_source": "local-runtime-adapter"
+    },
+    {
+      "id": "ug013.virtual-lab",
+      "name": "UG-013 Virtual Laboratory",
+      "status": "source_present",
+      "capabilities": [
+        "educational-cpu-simulation",
+        "synthetic-experiments"
+      ],
+      "launch": {
+        "kind": "python",
+        "command": "python3 -m virtual_cpu.demo",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/virtual_cpu/demo.py"
+      },
+      "health_source": "local-runtime-adapter",
+      "limitations": [
+        "simulation-only",
+        "not-the-device-physical-cpu"
+      ]
+    },
+    {
+      "id": "k2.signal-engine",
+      "name": "K2/013 Signal Engine",
+      "status": "source_present",
+      "capabilities": [
+        "reversible-encoding",
+        "crc-validation",
+        "signal-planning",
+        "multi-architecture-toolchain"
+      ],
+      "launch": {
+        "kind": "documentation",
+        "path": "docs/k2_013_signal_protocol.md",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/docs/k2_013_signal_protocol.md"
+      },
+      "health_source": "test-suite"
+    },
+    {
+      "id": "first-light.memory",
+      "name": "First Light Memory",
+      "status": "source_present",
+      "capabilities": [
+        "opt-in-local-memory",
+        "inspectable-ledger"
+      ],
+      "launch": {
+        "kind": "documentation",
+        "path": "docs/local_memory.md",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/docs/local_memory.md"
+      },
+      "health_source": "local-runtime-adapter",
+      "limitations": [
+        "user-controlled",
+        "opt-in"
+      ]
+    },
+    {
+      "id": "dream-forge.studio",
+      "name": "Dream Forge",
+      "status": "documented",
+      "capabilities": [
+        "creative-workspace",
+        "asset-provenance"
+      ],
+      "launch": {
+        "kind": "documentation",
+        "path": "docs/IMAGINE_OS_PHASE_001.md",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/docs/IMAGINE_OS_PHASE_001.md"
+      },
+      "health_source": "not-integrated"
+    },
+    {
+      "id": "nexus.integration",
+      "name": "NEXUS Integration",
+      "status": "prototype",
+      "capabilities": [
+        "project-registry",
+        "module-governance",
+        "integration-planning"
+      ],
+      "launch": {
+        "kind": "documentation",
+        "path": "docs/AURELIA_NEXUS_MASTER_ATLAS.md",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/docs/AURELIA_NEXUS_MASTER_ATLAS.md"
+      },
+      "health_source": "project-registry"
+    },
+    {
+      "id": "aurelia.fold5",
+      "name": "Fold5 Experience",
+      "status": "alpha",
+      "capabilities": [
+        "android-launcher",
+        "foldable-layout"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "mobile/android",
+        "url": "https://github.com/xskyosx/Aurelia/tree/aurelia/mobile/android"
+      },
+      "health_source": "android-build-workflow"
+    },
+    {
+      "id": "aurelia.linux-live",
+      "name": "AURÉLIA Linux Live",
+      "status": "alpha",
+      "capabilities": [
+        "debian-live-session",
+        "xfce-desktop"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "os/aurélia-live",
+        "url": "https://github.com/xskyosx/Aurelia/tree/aurelia/os/aurélia-live"
+      },
+      "health_source": "live-image-workflow",
+      "limitations": [
+        "live-only",
+        "vm-boot-validation-pending"
+      ]
+    },
+    {
+      "id": "aurelia.gallery",
+      "name": "AURÉLIA Visual Gallery",
+      "status": "source_present",
+      "description": "Visual gallery and SVG art collection",
+      "group": "AURÉLIA",
+      "capabilities": [
+        "artwork",
+        "visual-gallery"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "site/gallery",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/site/gallery"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "aurelia.k2-lab",
+      "name": "K2 Research Lab",
+      "status": "source_present",
+      "description": "Signal experiments, observers, phase analysis and run ledger",
+      "group": "Signals & Research",
+      "capabilities": [
+        "experiments",
+        "observers",
+        "phase-analysis"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "k2_lab",
+        "url": "https://github.com/xskyosx/Aurelia/tree/aurelia/k2_lab"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "aurelia.k2-toolchain",
+      "name": "K2 Multi-Architecture Toolchain",
+      "status": "source_present",
+      "description": "Assembler, disassembler and reversible transport for supported architectures",
+      "group": "Signals & Research",
+      "capabilities": [
+        "assembler",
+        "disassembler",
+        "binary-transport"
+      ],
+      "launch": {
+        "kind": "documentation",
+        "path": "docs/k2_multi_arch_toolchain.md",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/docs/k2_multi_arch_toolchain.md"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "aurelia.k2-visual-studio",
+      "name": "K2 Visual Signal Studio",
+      "status": "alpha",
+      "description": "Android signal display, kaleidoscope and Magic Eye experiments",
+      "group": "Signals & Research",
+      "capabilities": [
+        "android-ui",
+        "visual-signals",
+        "magic-eye"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "app/src/main/java/org/aurelia/k2demo",
+        "url": "https://github.com/xskyosx/Aurelia/tree/aurelia/app/src/main/java/org/aurelia/k2demo"
+      },
+      "health_source": "build-workflow",
+      "limitations": [
+        "not-claimed-production-ready"
+      ]
+    },
+    {
+      "id": "aurelia.science-ledger",
+      "name": "Scientific Knowledge Ledger",
+      "status": "source_present",
+      "description": "Evidence-labeled research notes and reproducible project records",
+      "group": "Signals & Research",
+      "capabilities": [
+        "knowledge-ledger",
+        "provenance"
+      ],
+      "launch": {
+        "kind": "documentation",
+        "path": "docs/knowledge_ledger.md",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/docs/knowledge_ledger.md"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "aurelia.device-io",
+      "name": "Permission-Gated Device I/O",
+      "status": "source_present",
+      "description": "Local device interfaces with explicit capability boundaries",
+      "group": "Platform & Tools",
+      "capabilities": [
+        "device-io",
+        "permissions"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "ai_core/device_io.py",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/ai_core/device_io.py"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "aurelia.web-bridge",
+      "name": "Offline Browser Bridge",
+      "status": "source_present",
+      "description": "Loopback-only bridge between browser Command Center and local Python runtime",
+      "group": "Platform & Tools",
+      "capabilities": [
+        "loopback-api",
+        "local-assistant"
+      ],
+      "launch": {
+        "kind": "documentation",
+        "path": "docs/offline_web_bridge.md",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/docs/offline_web_bridge.md"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "aurelia.nexus-fabric",
+      "name": "NEXUS Project Fabric",
+      "status": "prototype",
+      "description": "Project registry, integration planning and governed module boundaries",
+      "group": "Platform & Tools",
+      "capabilities": [
+        "project-registry",
+        "integration"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "nexus/project_fabric.py",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/nexus/project_fabric.py"
+      },
+      "health_source": "project-record",
+      "limitations": [
+        "not-claimed-production-ready"
+      ]
+    },
+    {
+      "id": "aurelia.nexus-command",
+      "name": "NEXUS Command Center",
+      "status": "prototype",
+      "description": "Local command-center orchestration prototype",
+      "group": "Platform & Tools",
+      "capabilities": [
+        "command-center",
+        "orchestration"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "nexus/command_center.py",
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/nexus/command_center.py"
+      },
+      "health_source": "project-record",
+      "limitations": [
+        "not-claimed-production-ready"
+      ]
+    },
+    {
+      "id": "luna.os",
+      "name": "LUNA OS Source Project",
+      "status": "source_present",
+      "description": "Independent local-first companion OS and research repository",
+      "group": "LUNA & Sisters",
+      "capabilities": [
+        "local-first",
+        "android",
+        "linux"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "README.md",
+        "url": "https://github.com/xskyosx/luna-os"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.first-light-memory",
+      "name": "First Light Memory Engine",
+      "status": "source_present",
+      "description": "Editable local memory records, transcript separation and provenance manifests",
+      "group": "LUNA & Sisters",
+      "capabilities": [
+        "memory",
+        "local-data",
+        "export"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "luna_memory.py",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/luna_memory.py"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.voice-first-light",
+      "name": "LUNA Voice First Light",
+      "status": "source_present",
+      "description": "Android voice shell using Termux API with optional local-model bridge",
+      "group": "LUNA & Sisters",
+      "capabilities": [
+        "voice",
+        "speech",
+        "termux"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "luna_voice.py",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/luna_voice.py"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.sisters-palace",
+      "name": "Sisters' Palace",
+      "status": "source_present",
+      "description": "Responsive dashboard for the ten founding Sisters and additional character registry",
+      "group": "LUNA & Sisters",
+      "capabilities": [
+        "personas",
+        "dashboard",
+        "creative-world"
+      ],
+      "launch": {
+        "kind": "web",
+        "path": "palace/index.html",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/palace/index.html"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.sisters-registry",
+      "name": "Ten Sisters Character Registry",
+      "status": "source_present",
+      "description": "Canonical character roles and project identity registry",
+      "group": "LUNA & Sisters",
+      "capabilities": [
+        "character-registry",
+        "personas"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "sisters.json",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/sisters.json"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.authority-manager",
+      "name": "LUNA Authority Manager",
+      "status": "source_present",
+      "description": "Scoped application permissions, approval gates and decision journal",
+      "group": "LUNA & Sisters",
+      "capabilities": [
+        "authority",
+        "approvals",
+        "audit-journal"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "luna_authority.py",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/luna_authority.py"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.initiative-bridge",
+      "name": "Memory & Initiative Bridge",
+      "status": "source_present",
+      "description": "Read-only retrieval of relevant First Light memory for approved tasks",
+      "group": "LUNA & Sisters",
+      "capabilities": [
+        "memory-retrieval",
+        "read-only"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "luna_initiative.py",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/luna_initiative.py"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.reflection-loop",
+      "name": "Reflection & Proposal Loop",
+      "status": "source_present",
+      "description": "Reviewable proposals with traceable memory references and human review",
+      "group": "LUNA & Sisters",
+      "capabilities": [
+        "reflection",
+        "proposals",
+        "review"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "luna_reflection.py",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/luna_reflection.py"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.respect-uplift",
+      "name": "Respect & Uplift Check-in",
+      "status": "source_present",
+      "description": "Optional local reflection tool with voluntary self-ratings",
+      "group": "LUNA & Sisters",
+      "capabilities": [
+        "reflection",
+        "wellbeing",
+        "local-only"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "luna_uplift.py",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/luna_uplift.py"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.aurora-research",
+      "name": "AURORA Research Engines",
+      "status": "source_present",
+      "description": "Reproducible Aurora experiment series with reports, results and portability checks",
+      "group": "Signals & Research",
+      "capabilities": [
+        "research",
+        "experiments",
+        "reproducibility"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "aurora_xlii.py",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/aurora_xlii.py"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.lyra-lab",
+      "name": "LYRA Dual-Channel Laboratory",
+      "status": "prototype",
+      "description": "Dual-channel and layered-memory simulation experiments",
+      "group": "Signals & Research",
+      "capabilities": [
+        "simulation",
+        "dual-channel",
+        "memory"
+      ],
+      "launch": {
+        "kind": "web",
+        "path": "Lyra_Dual_Channel_Sim_v0.2.html",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/Lyra_Dual_Channel_Sim_v0.2.html"
+      },
+      "health_source": "project-record",
+      "limitations": [
+        "not-claimed-production-ready"
+      ]
+    },
+    {
+      "id": "luna.ug013-mesh-research",
+      "name": "UG-013 MHC Research Series",
+      "status": "source_present",
+      "description": "Octagonal mesh, self-reorganization and routing simulations",
+      "group": "UG-013 Laboratory",
+      "capabilities": [
+        "mesh-simulation",
+        "reliability",
+        "research"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "simulations",
+        "url": "https://github.com/xskyosx/luna-os/tree/main/simulations"
+      },
+      "health_source": "repository-source"
+    },
+    {
+      "id": "luna.ug013-hardware",
+      "name": "UG-013 Hardware & PCB Research",
+      "status": "documented",
+      "description": "MHC design notes, schematic concepts, pin maps and PCB research",
+      "group": "UG-013 Laboratory",
+      "capabilities": [
+        "hardware-research",
+        "pcb",
+        "documentation"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "pcb",
+        "url": "https://github.com/xskyosx/luna-os/tree/main/pcb"
+      },
+      "health_source": "project-record",
+      "limitations": [
+        "not-claimed-production-ready"
+      ]
+    },
+    {
+      "id": "luna.limbo-iso",
+      "name": "LUNA / Limbo x86 Boot Media",
+      "status": "alpha",
+      "description": "Alpine-based bootable ISO workflow and source bundle",
+      "group": "Platform & Tools",
+      "capabilities": [
+        "linux",
+        "iso",
+        "boot-media"
+      ],
+      "launch": {
+        "kind": "documentation",
+        "path": "iso/README.md",
+        "url": "https://github.com/xskyosx/luna-os/blob/main/iso/README.md"
+      },
+      "health_source": "build-workflow",
+      "limitations": [
+        "not-claimed-production-ready"
+      ]
+    },
+    {
+      "id": "luna.android-shell",
+      "name": "LUNA Android Shell",
+      "status": "alpha",
+      "description": "Android application shell with AURÉLIA and Palace web surfaces",
+      "group": "Platform & Tools",
+      "capabilities": [
+        "android",
+        "webview",
+        "launcher"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "android",
+        "url": "https://github.com/xskyosx/luna-os/tree/main/android"
+      },
+      "health_source": "build-workflow",
+      "limitations": [
+        "not-claimed-production-ready"
+      ]
+    },
+    {
+      "id": "luna.archive-library",
+      "name": "LUNA Project Archive Library",
+      "status": "documented",
+      "description": "Historical project backups and prototypes retained for audited recovery, not installed apps",
+      "group": "LUNA & Sisters",
+      "capabilities": [
+        "archive",
+        "provenance",
+        "recovery"
+      ],
+      "launch": {
+        "kind": "repository",
+        "path": "README.md",
+        "url": "https://github.com/xskyosx/luna-os"
+      },
+      "health_source": "project-record",
+      "limitations": [
+        "not-claimed-production-ready"
+      ]
+    }
+  ],
+  "catalog_version": 2,
+  "catalog_note": "Catalog entries point to source-of-truth files or folders. Source presence is not proof of a running service. Independent LUNA OS remains separately maintained; archive collections are not treated as installed applications."
+}
