@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "product": "AURELIA_IMAGINE_OS",
+  "default_mode": "offline",
+  "modules": [
+    {
+      "id": "aurelia.command-deck",
+      "name": "AURÉLIA Command Deck",
+      "status": "available",
+      "capabilities": ["navigation", "module-registry", "local-bridge-client"],
+      "launch": {"kind": "web", "path": "site/command-center.html"},
+      "health_source": "browser-runtime"
+    },
+    {
+      "id": "aurelia.core",
+      "name": "AURÉLIA Core",
+      "status": "source_present",
+      "capabilities": ["local-assistant", "deterministic-fallback"],
+      "launch": {"kind": "python", "command": "python3 -m ai_core.runtime"},
+      "health_source": "local-runtime-adapter"
+    },
+    {
+      "id": "luna.suite",
+      "name": "LUNA Systems Suite",
+      "status": "source_present",
+      "capabilities": ["symbol-lab", "bounded-vm", "memory-ledger", "mission-control"],
+      "launch": {"kind": "python", "command": "python3 -m luna_suite.mission_control"},
+      "health_source": "local-runtime-adapter"
+    },
+    {
+      "id": "ug013.virtual-lab",
+      "name": "UG-013 Virtual Laboratory",
+      "status": "source_present",
+      "capabilities": ["educational-cpu-simulation", "synthetic-experiments"],
+      "launch": {"kind": "python", "command": "python3 -m virtual_cpu.demo"},
+      "health_source": "local-runtime-adapter",
+      "limitations": ["simulation-only", "not-the-device-physical-cpu"]
+    },
+    {
+      "id": "k2.signal-engine",
+      "name": "K2/013 Signal Engine",
+      "status": "source_present",
+      "capabilities": ["reversible-encoding", "crc-validation", "signal-planning", "multi-architecture-toolchain"],
+      "launch": {"kind": "documentation", "path": "docs/k2_013_signal_protocol.md"},
+      "health_source": "test-suite"
+    },
+    {
+      "id": "first-light.memory",
+      "name": "First Light Memory",
+      "status": "source_present",
+      "capabilities": ["opt-in-local-memory", "inspectable-ledger"],
+      "launch": {"kind": "documentation", "path": "docs/local_memory.md"},
+      "health_source": "local-runtime-adapter",
+      "limitations": ["user-controlled", "opt-in"]
+    },
+    {
+      "id": "dream-forge.studio",
+      "name": "Dream Forge",
+      "status": "documented",
+      "capabilities": ["creative-workspace", "asset-provenance"],
+      "launch": {"kind": "documentation", "path": "docs/IMAGINE_OS_PHASE_001.md"},
+      "health_source": "not-integrated"
+    },
+    {
+      "id": "nexus.integration",
+      "name": "NEXUS Integration",
+      "status": "prototype",
+      "capabilities": ["project-registry", "module-governance", "integration-planning"],
+      "launch": {"kind": "documentation", "path": "docs/AURELIA_NEXUS_MASTER_ATLAS.md"},
+      "health_source": "project-registry"
+    },
+    {
+      "id": "aurelia.fold5",
+      "name": "Fold5 Experience",
+      "status": "alpha",
+      "capabilities": ["android-launcher", "foldable-layout"],
+      "launch": {"kind": "repository", "path": "mobile/android"},
+      "health_source": "android-build-workflow"
+    },
+    {
+      "id": "aurelia.linux-live",
+      "name": "AURÉLIA Linux Live",
+      "status": "alpha",
+      "capabilities": ["debian-live-session", "xfce-desktop"],
+      "launch": {"kind": "repository", "path": "os/aurélia-live"},
+      "health_source": "live-image-workflow",
+      "limitations": ["live-only", "vm-boot-validation-pending"]
+    }
+  ]
+}
