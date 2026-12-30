@@ -1,4 +1,4 @@
-# AURÉLIA / UG-013
+# AURÉLIA IMAGINE OS\n\n**Explore the unified workspace:** [Open IMAGINE OS](site/imagine-os.html) · [Browse the 35-program catalog](site/modules.json) · [View the Phase 001 implementation](docs/IMAGINE_OS_PHASE_001.md).\n\n# AURÉLIA / UG-013
 
 AURÉLIA is an offline-first assistant and virtual laboratory. The default
 runtime is API-key-free and attempts a local model server before falling back
