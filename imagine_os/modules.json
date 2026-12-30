@@ -31,7 +31,7 @@
       "launch": {
         "kind": "python",
         "command": "python3 -m ai_core.runtime",
-        "url": "https://github.com/xskyosx/Aurelia/tree/aurelia/ai_core/runtime"
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/ai_core/runtime.py"
       },
       "health_source": "local-runtime-adapter"
     },
@@ -48,7 +48,7 @@
       "launch": {
         "kind": "python",
         "command": "python3 -m luna_suite.mission_control",
-        "url": "https://github.com/xskyosx/Aurelia/tree/aurelia/luna_suite/mission_control"
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/luna_suite/mission_control.py"
       },
       "health_source": "local-runtime-adapter"
     },
@@ -63,7 +63,7 @@
       "launch": {
         "kind": "python",
         "command": "python3 -m virtual_cpu.demo",
-        "url": "https://github.com/xskyosx/Aurelia/tree/aurelia/virtual_cpu/demo"
+        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/virtual_cpu/demo.py"
       },
       "health_source": "local-runtime-adapter",
       "limitations": [
@@ -149,7 +149,7 @@
       "launch": {
         "kind": "repository",
         "path": "mobile/android",
-        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/mobile/android"
+        "url": "https://github.com/xskyosx/Aurelia/tree/aurelia/mobile/android"
       },
       "health_source": "android-build-workflow"
     },
@@ -164,7 +164,7 @@
       "launch": {
         "kind": "repository",
         "path": "os/aurélia-live",
-        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/os/aurélia-live"
+        "url": "https://github.com/xskyosx/Aurelia/tree/aurelia/os/aurélia-live"
       },
       "health_source": "live-image-workflow",
       "limitations": [
