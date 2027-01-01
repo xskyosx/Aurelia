@@ -136,7 +136,7 @@ $('cancelJob').addEventListener('click',async()=>{
  finally{button.disabled=false}
 });
 $('reset').addEventListener('click',()=>{
- pollToken++;activeJob=null;$('prompt').value='';$('count').textContent='0';$('request').style.display='none';
+ pollToken++;activeJob=null;$('cancelJob').hidden=true;$('cancelJob').disabled=false;$('prompt').value='';$('count').textContent='0';$('request').style.display='none';
  if(imageUrl){URL.revokeObjectURL(imageUrl);imageUrl=null}
  $('preview').innerHTML='<div><div class="glyph">✧</div><strong>Your next creation lives here</strong><p>Generated images appear here after the local job completes.</p></div>';
  setNotice('Prompt cleared. Any active local generation continues on ComfyUI.');$('prompt').focus();
