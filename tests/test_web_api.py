@@ -85,6 +85,32 @@ class WebBridgeTests(unittest.TestCase):
         self.assertTrue(payload["generation_enabled"])
         self.assertEqual(payload["adapter"], "dream-forge.local.v1")
 
+    @patch("ai_core.web_api.dream_forge.get_image",
+           return_value=(b"\\x89PNG\\r\\n\\x1a\\nimage-data", "image/png"))
+    def test_dream_forge_image_route_returns_validated_image_bytes(self, get_image):
+        request = Request(
+            self.base + "/api/dream-forge/image?filename=result.png&subfolder=&type=output",
+            headers={"Origin": "https://preview.example",
+                     "Accept": "image/png"},
+        )
+        with urlopen(request) as response:
+            body = response.read()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers["Content-Type"], "image/png")
+            self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+            self.assertEqual(response.headers["Access-Control-Allow-Origin"],
+                             "https://preview.example")
+        self.assertTrue(body.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        get_image.assert_called_once_with("result.png", "", "output")
+
+    def test_dream_forge_image_route_rejects_duplicate_parameters(self):
+        request = Request(
+            self.base + "/api/dream-forge/image?filename=a.png&filename=b.png"
+        )
+        with self.assertRaises(HTTPError) as error:
+            urlopen(request)
+        self.assertEqual(error.exception.code, 400)
+
     @patch("ai_core.web_api.urlopen", side_effect=OSError("connection refused"))
     def test_dream_forge_reports_missing_comfyui_as_unavailable(self, _opener):
         request = Request(self.base + "/api/dream-forge/status")
