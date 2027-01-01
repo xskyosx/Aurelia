@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 from ai_core.runtime import build_core
+from ai_core import dream_forge
 
 MAX_BODY_BYTES = 16 * 1024
 MAX_COMFYUI_STATUS_BYTES = 64 * 1024
@@ -115,13 +116,40 @@ def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
                 return
             path = urlsplit(self.path).path
             if path == "/api/dream-forge/status":
+                health = _comfyui_health()
                 self._send(200, {
                     "ok": True,
                     "adapter": "dream-forge.local.v1",
-                    "comfyui": _comfyui_health(),
-                    "generation_enabled": False,
-                    "message": "Health probe only; generation is not connected.",
+                    "comfyui": health,
+                    "generation_enabled": bool(health.get("available")),
+                    "message": "Fixed-template local generation is available when a checkpoint is installed."
+                    if health.get("available") else
+                    "Local ComfyUI is not reachable; generation is unavailable.",
                 })
+                return
+            if path == "/api/dream-forge/capabilities":
+                try:
+                    checkpoints = dream_forge.installed_checkpoints()
+                    self._send(200, {
+                        "ok": True, "provider": "comfyui",
+                        "generation_enabled": bool(checkpoints),
+                        "checkpoints": checkpoints[:100],
+                    })
+                except (RuntimeError, ValueError):
+                    self._send(503, {
+                        "ok": True, "provider": "comfyui",
+                        "generation_enabled": False, "checkpoints": [],
+                        "reason": "local-engine-unavailable-or-unconfigured",
+                    })
+                return
+            if path.startswith("/api/dream-forge/jobs/"):
+                job_id = path.rsplit("/", 1)[-1]
+                try:
+                    self._send(200, dream_forge.get_job(job_id))
+                except ValueError as exc:
+                    self._send(400, {"error": str(exc)})
+                except RuntimeError:
+                    self._send(503, {"error": "Local generation service is unavailable"})
                 return
             if path != "/api/status":
                 self._send(404, {"error": "Not found"})
@@ -140,7 +168,8 @@ def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
             if not self._origin_allowed():
                 self._send(403, {"error": "Origin is not allowed"})
                 return
-            if urlsplit(self.path).path != "/api/chat":
+            path = urlsplit(self.path).path
+            if path not in ("/api/chat", "/api/dream-forge/generate"):
                 self._send(404, {"error": "Not found"})
                 return
             try:
@@ -156,6 +185,15 @@ def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
                 payload = json.loads(self.rfile.read(length).decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
                 self._send(400, {"error": "Body must be valid UTF-8 JSON"})
+                return
+            if path == "/api/dream-forge/generate":
+                try:
+                    result = dream_forge.submit_generation(payload)
+                    self._send(202, result)
+                except ValueError as exc:
+                    self._send(400, {"error": str(exc)})
+                except RuntimeError:
+                    self._send(503, {"error": "Local generation service is unavailable or not configured"})
                 return
             prompt = payload.get("prompt") if isinstance(payload, dict) else None
             if not isinstance(prompt, str) or not prompt.strip():
