@@ -34,7 +34,8 @@ The local bridge now exposes `GET /api/dream-forge/status`. It probes only the f
 ## Delivery plan
 
 1. UI prototype.
-2. Offline adapter: implement one provider first (ComfyUI recommended), with health check, workflow allowlist, bounded generation settings, timeout, cancellation, and output validation.
+2. Read-only ComfyUI health probe and browser status control (implemented; does not generate images).
+3. Offline adapter: implement one provider first (ComfyUI recommended), with health check, workflow allowlist, bounded generation settings, timeout, cancellation, and output validation.
 4. Online adapter: implement provider abstraction behind the AURÉLIA backend; secrets supplied through environment/secret management, never browser fields.
 5. Unified asset library: save image bytes plus prompt, model/provider, model version, settings, timestamp, and consent/provenance metadata.
 6. Tests: request schema, provider allowlist, loopback enforcement, credential redaction, output size/type limits, failure paths, and offline behavior.
