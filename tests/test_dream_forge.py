@@ -67,6 +67,50 @@ class DreamForgeAdapterTests(unittest.TestCase):
             {"filename": "result.png", "subfolder": "", "type": "output"}
         ])
 
+    @patch("ai_core.dream_forge._open")
+    def test_image_proxy_fetches_fixed_endpoint_and_validates_png(self, opener):
+        class Headers:
+            def get_content_type(self):
+                return "image/png"
+        class Response:
+            headers = Headers()
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+            def read(self, _limit):
+                return b"\\x89PNG\\r\\n\\x1a\\n" + b"payload"
+        opener.return_value = Response()
+        body, mime = dream_forge.get_image("render one.png", "dreams/session-1")
+        self.assertEqual(mime, "image/png")
+        self.assertTrue(body.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        request = opener.call_args.args[0]
+        self.assertTrue(request.full_url.startswith(
+            "http://127.0.0.1:8188/view?"
+        ))
+        self.assertIn("filename=render+one.png", request.full_url)
+
+    @patch("ai_core.dream_forge._open")
+    def test_image_proxy_rejects_traversal_and_wrong_mime(self, opener):
+        with self.assertRaises(ValueError):
+            dream_forge.get_image("../private.png")
+        opener.assert_not_called()
+
+        class Headers:
+            def get_content_type(self):
+                return "text/html"
+        class Response:
+            headers = Headers()
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+            def read(self, _limit):
+                return b"<html>not an image</html>"
+        opener.return_value = Response()
+        with self.assertRaises(ValueError):
+            dream_forge.get_image("result.png")
+
     def test_job_id_is_validated_before_request(self):
         with patch("ai_core.dream_forge._json_request") as request:
             with self.assertRaises(ValueError):
