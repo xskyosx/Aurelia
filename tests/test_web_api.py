@@ -1,6 +1,7 @@
 import json
 import threading
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -13,6 +14,19 @@ class FakeProvider:
 
     def generate(self, messages):
         return "LUNA received: " + messages[-1]["content"]
+
+
+class FakeResponse:
+    status = 200
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def read(self, _limit=-1):
+        return json.dumps({"devices": [{"name": "test-device"}]}).encode("utf-8")
 
 
 class WebBridgeTests(unittest.TestCase):
@@ -55,6 +69,31 @@ class WebBridgeTests(unittest.TestCase):
             payload = json.loads(response.read().decode("utf-8"))
         self.assertIn("LUNA received: hello", payload["answer"])
         self.assertEqual(payload["engine"], "test-provider")
+
+    @patch("ai_core.web_api.urlopen", return_value=FakeResponse())
+    def test_dream_forge_reports_comfyui_health_without_enabling_generation(self, opener):
+        request = Request(self.base + "/api/dream-forge/status",
+                          headers={"Origin": "https://preview.example"})
+        with urlopen(request) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+            self.assertEqual(response.headers["Access-Control-Allow-Origin"],
+                             "https://preview.example")
+        opener.assert_called_once_with(
+            "http://127.0.0.1:8188/system_stats", timeout=1.5
+        )
+        self.assertTrue(payload["comfyui"]["available"])
+        self.assertFalse(payload["generation_enabled"])
+        self.assertEqual(payload["adapter"], "dream-forge.local.v1")
+
+    @patch("ai_core.web_api.urlopen", side_effect=OSError("connection refused"))
+    def test_dream_forge_reports_missing_comfyui_as_unavailable(self, _opener):
+        request = Request(self.base + "/api/dream-forge/status")
+        with urlopen(request) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertFalse(payload["comfyui"]["available"])
+        self.assertEqual(payload["comfyui"]["reason"],
+                         "not-running-or-unreachable")
+        self.assertFalse(payload["generation_enabled"])
 
     def test_unapproved_origin_is_rejected(self):
         request = Request(self.base + "/api/status",
