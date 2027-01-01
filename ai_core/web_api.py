@@ -133,8 +133,10 @@ def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
             path = parsed.path
             if path == "/api/dream-forge/image":
                 query = parse_qs(parsed.query, keep_blank_values=True)
-                if set(query) - {"filename", "subfolder", "type"}:
-                    self._send(400, {"error": "Unsupported image reference fields"})
+                if (set(query) - {"filename", "subfolder", "type"}
+                        or any(len(values) != 1 for values in query.values())
+                        or "filename" not in query):
+                    self._send(400, {"error": "Invalid image reference fields"})
                     return
                 try:
                     filename = query.get("filename", [""])[0]
