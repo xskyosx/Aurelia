@@ -1,7 +1,8 @@
 """Loopback-only HTTP bridge for the AURÉLIA browser command center.
 
 Run with: python -m ai_core.web_api
-The server never binds to a public interface and exposes only chat/status.
+The server never binds to a public interface. It exposes chat/status and a
+read-only Dream Forge health probe for the fixed local ComfyUI endpoint.
 """
 from __future__ import annotations
 
@@ -10,14 +11,19 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 from typing import Iterable
+from urllib.error import URLError
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 
 from ai_core.runtime import build_core
 
 MAX_BODY_BYTES = 16 * 1024
+MAX_COMFYUI_STATUS_BYTES = 64 * 1024
+COMFYUI_STATUS_URL = "http://127.0.0.1:8188/system_stats"
 DEFAULT_ORIGINS = {
     "https://deploy-preview-14--aurelia-pjs7.netlify.app",
     "https://deploy-preview-15--aurelia-pjs7.netlify.app",
+    "https://deploy-preview-32--aurelia-pjs7.netlify.app",
     "https://www.aureliapjs7netlify.forum",
     "https://aureliapjs7netlify.forum",
     "https://aurelia-pjs7.netlify.app",
@@ -35,6 +41,31 @@ def _origin_set(values: Iterable[str] | None = None) -> set[str]:
     return set(DEFAULT_ORIGINS)
 
 
+def _comfyui_health():
+    """Probe only the fixed loopback ComfyUI status endpoint; never accept a URL."""
+    try:
+        with urlopen(COMFYUI_STATUS_URL, timeout=1.5) as response:
+            if getattr(response, "status", 200) != 200:
+                return {"ok": True, "available": False, "provider": "comfyui",
+                        "reason": "unexpected-status"}
+            raw = response.read(MAX_COMFYUI_STATUS_BYTES + 1)
+        if len(raw) > MAX_COMFYUI_STATUS_BYTES:
+            return {"ok": True, "available": False, "provider": "comfyui",
+                    "reason": "response-too-large"}
+        payload = json.loads(raw.decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("status response must be an object")
+        return {"ok": True, "available": True, "provider": "comfyui",
+                "device_count": len(payload.get("devices", []))
+                if isinstance(payload.get("devices", []), list) else None}
+    except (OSError, URLError, TimeoutError):
+        return {"ok": True, "available": False, "provider": "comfyui",
+                "reason": "not-running-or-unreachable"}
+    except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        return {"ok": True, "available": False, "provider": "comfyui",
+                "reason": "invalid-status-response"}
+
+
 def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
     """Create a loopback HTTP server; injectable core/port make it testable."""
     if host not in ("127.0.0.1", "localhost", "::1"):
@@ -44,7 +75,7 @@ def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
     conversation_lock = Lock()
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "AureliaLocalBridge/0.1"
+        server_version = "AureliaLocalBridge/0.2"
 
         def _send(self, status, payload=None, extra_headers=None):
             body = b"" if payload is None else json.dumps(payload).encode("utf-8")
@@ -82,7 +113,17 @@ def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
             if not self._origin_allowed():
                 self._send(403, {"error": "Origin is not allowed"})
                 return
-            if urlsplit(self.path).path != "/api/status":
+            path = urlsplit(self.path).path
+            if path == "/api/dream-forge/status":
+                self._send(200, {
+                    "ok": True,
+                    "adapter": "dream-forge.local.v1",
+                    "comfyui": _comfyui_health(),
+                    "generation_enabled": False,
+                    "message": "Health probe only; generation is not connected.",
+                })
+                return
+            if path != "/api/status":
                 self._send(404, {"error": "Not found"})
                 return
             provider = assistant.provider
