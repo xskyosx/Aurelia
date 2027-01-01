@@ -71,7 +71,7 @@ class WebBridgeTests(unittest.TestCase):
         self.assertEqual(payload["engine"], "test-provider")
 
     @patch("ai_core.web_api.urlopen", return_value=FakeResponse())
-    def test_dream_forge_reports_comfyui_health_without_enabling_generation(self, opener):
+    def test_dream_forge_reports_comfyui_health_and_adapter_readiness(self, opener):
         request = Request(self.base + "/api/dream-forge/status",
                           headers={"Origin": "https://preview.example"})
         with urlopen(request) as response:
