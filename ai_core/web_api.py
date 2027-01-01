@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 from typing import Iterable
 from urllib.error import URLError
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
 from ai_core.runtime import build_core
@@ -96,6 +96,21 @@ def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
             if body:
                 self.wfile.write(body)
 
+        def _send_binary(self, status, body, content_type):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
+            origin = self.headers.get("Origin")
+            if origin and origin.rstrip("/") in origins:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
+                self.send_header("Access-Control-Allow-Private-Network", "true")
+            self.end_headers()
+            self.wfile.write(body)
+
         def _origin_allowed(self):
             origin = self.headers.get("Origin")
             return not origin or origin.rstrip("/") in origins
@@ -114,7 +129,24 @@ def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
             if not self._origin_allowed():
                 self._send(403, {"error": "Origin is not allowed"})
                 return
-            path = urlsplit(self.path).path
+            parsed = urlsplit(self.path)
+            path = parsed.path
+            if path == "/api/dream-forge/image":
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if set(query) - {"filename", "subfolder", "type"}:
+                    self._send(400, {"error": "Unsupported image reference fields"})
+                    return
+                try:
+                    filename = query.get("filename", [""])[0]
+                    subfolder = query.get("subfolder", [""])[0]
+                    image_type = query.get("type", ["output"])[0]
+                    body, mime = dream_forge.get_image(filename, subfolder, image_type)
+                    self._send_binary(200, body, mime)
+                except ValueError as exc:
+                    self._send(400, {"error": str(exc)})
+                except RuntimeError:
+                    self._send(503, {"error": "Generated image is not available"})
+                return
             if path == "/api/dream-forge/status":
                 health = _comfyui_health()
                 self._send(200, {
