@@ -11,7 +11,7 @@ import os
 import re
 import urllib.error
 import urllib.request
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 BASE_URL = "http://127.0.0.1:8188"
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
@@ -188,3 +188,46 @@ def get_job(job_id):
                                    "type": image_type})
     return {"ok": True, "job_id": job_id,
             "status": "completed" if completed else "running", "images": images[:8]}
+
+
+
+def get_image(filename, subfolder="", image_type="output"):
+    """Fetch one validated ComfyUI output image through the fixed local endpoint."""
+    safe_filename = (
+        isinstance(filename, str) and filename not in ("", ".", "..")
+        and bool(re.fullmatch(r"[A-Za-z0-9._ -]{1,255}", filename))
+    )
+    safe_subfolder = (
+        isinstance(subfolder, str) and len(subfolder) <= 255
+        and bool(re.fullmatch(r"[A-Za-z0-9._/-]{0,255}", subfolder))
+        and not subfolder.startswith("/") and not subfolder.endswith("/")
+        and all(part not in ("", ".", "..") for part in subfolder.split("/"))
+        if subfolder else subfolder == ""
+    )
+    if not safe_filename or not safe_subfolder or image_type != "output":
+        raise ValueError("Invalid generated image reference")
+    query = urlencode({"filename": filename, "subfolder": subfolder, "type": "output"})
+    request = urllib.request.Request(
+        BASE_URL + "/view?" + query,
+        headers={"Accept": "image/png, image/jpeg, image/webp"},
+    )
+    try:
+        with _open(request, timeout=5.0) as response:
+            mime = response.headers.get_content_type()
+            if mime not in ("image/png", "image/jpeg", "image/webp"):
+                raise ValueError("Local engine returned an unsupported image type")
+            raw = response.read(12 * 1024 * 1024 + 1)
+        if len(raw) > 12 * 1024 * 1024:
+            raise ValueError("Generated image exceeds the 12 MiB limit")
+        if not raw:
+            raise ValueError("Local engine returned an empty image")
+        signatures = {
+            "image/png": raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+            "image/jpeg": raw.startswith(b"\\xff\\xd8\\xff"),
+            "image/webp": len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP",
+        }
+        if not signatures[mime]:
+            raise ValueError("Image content does not match its media type")
+        return raw, mime
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise RuntimeError("Generated image is not available from local ComfyUI") from exc
