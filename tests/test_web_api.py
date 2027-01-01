@@ -95,6 +95,24 @@ class WebBridgeTests(unittest.TestCase):
                          "not-running-or-unreachable")
         self.assertFalse(payload["generation_enabled"])
 
+    def test_private_network_preflight_is_allowed_for_approved_origin(self):
+        request = Request(
+            self.base,
+            headers={
+                "Origin": "https://preview.example",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Private-Network": "true",
+            },
+            method="OPTIONS",
+        )
+        with urlopen(request) as response:
+            self.assertEqual(response.status, 204)
+            self.assertEqual(response.headers["Access-Control-Allow-Origin"],
+                             "https://preview.example")
+            self.assertEqual(response.headers["Access-Control-Allow-Private-Network"],
+                             "true")
+            self.assertIn("GET", response.headers["Access-Control-Allow-Methods"])
+
     def test_unapproved_origin_is_rejected(self):
         request = Request(self.base + "/api/status",
                           headers={"Origin": "https://untrusted.example"})
