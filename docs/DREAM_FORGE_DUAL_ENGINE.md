@@ -29,7 +29,9 @@ The first request envelope is dream-forge.request.v1:
 | local_endpoint | Local endpoint for offline mode only |
 | execution | Must remain not_started until an adapter accepts the request |
 
-The local bridge now exposes `GET /api/dream-forge/status`. It probes only the fixed loopback ComfyUI status URL (`http://127.0.0.1:8188/system_stats`) with a short timeout and bounded response size. The browser UI can use this read-only check to confirm whether the local bridge and ComfyUI are reachable. This health probe does not submit prompts or enable generation.\n\nThe backend must validate every field and enforce provider allowlists. Do not accept arbitrary remote URLs from the browser. Local mode must bind to loopback and reject non-loopback destinations. Online mode must use a server-side provider adapter with explicit user consent and secrets held outside the frontend.
+The local bridge now exposes `GET /api/dream-forge/status`. It probes only the fixed loopback ComfyUI status URL (`http://127.0.0.1:8188/system_stats`) with a short timeout and bounded response size. The browser UI can use this read-only check to confirm whether the local bridge and ComfyUI are reachable. This health probe does not submit prompts or enable generation.
+
+The backend must validate every field and enforce provider allowlists. Do not accept arbitrary remote URLs from the browser. Local mode must bind to loopback and reject non-loopback destinations. Online mode must use a server-side provider adapter with explicit user consent and secrets held outside the frontend.
 
 ## Delivery plan
 
