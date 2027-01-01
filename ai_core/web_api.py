@@ -170,7 +170,7 @@ def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
                         "checkpoints": checkpoints[:100],
                     })
                 except (RuntimeError, ValueError):
-                    self._send(503, {
+                    self._send(200, {
                         "ok": True, "provider": "comfyui",
                         "generation_enabled": False, "checkpoints": [],
                         "reason": "local-engine-unavailable-or-unconfigured",
