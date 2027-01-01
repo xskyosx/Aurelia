@@ -78,6 +78,9 @@ def installed_checkpoints():
 
 
 def _settings(payload):
+    allowed = {"prompt", "aspect_ratio", "steps", "cfg", "seed"}
+    if set(payload) - allowed:
+        raise ValueError("Unsupported generation request fields")
     prompt = payload.get("prompt")
     ratio = payload.get("aspect_ratio", "1:1")
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > MAX_PROMPT_CHARS:
