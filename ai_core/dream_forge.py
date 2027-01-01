@@ -172,10 +172,18 @@ def get_job(job_id):
                 filename = item.get("filename")
                 subfolder = item.get("subfolder", "")
                 image_type = item.get("type", "output")
-                if (isinstance(filename, str) and filename and len(filename) <= 255
-                        and "/" not in filename and "\\" not in filename
-                        and isinstance(subfolder, str) and len(subfolder) <= 255
-                        and isinstance(image_type, str) and image_type in ("output", "temp")):
+                safe_filename = (
+                    isinstance(filename, str) and filename not in ("", ".", "..")
+                    and bool(re.fullmatch(r"[A-Za-z0-9._ -]{1,255}", filename))
+                )
+                safe_subfolder = (
+                    isinstance(subfolder, str) and len(subfolder) <= 255
+                    and bool(re.fullmatch(r"[A-Za-z0-9._/-]{0,255}", subfolder))
+                    and not subfolder.startswith("/") and not subfolder.endswith("/")
+                    and all(part not in ("", ".", "..") for part in subfolder.split("/"))
+                    if subfolder else subfolder == ""
+                )
+                if safe_filename and safe_subfolder and image_type == "output":
                     images.append({"filename": filename, "subfolder": subfolder,
                                    "type": image_type})
     return {"ok": True, "job_id": job_id,
