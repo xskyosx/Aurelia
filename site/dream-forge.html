@@ -19,7 +19,7 @@
 </div>
 <div class="field"><label for="seed">RANDOM SEED</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="0"><div class="hint">0 uses the selected seed value; enter another 32-bit value to reproduce a variation.</div></div>
 <div class="field"><label for="endpoint">LOCAL ENDPOINT</label><input id="endpoint" type="url" value="http://127.0.0.1:8188" spellcheck="false" readonly><div class="hint">Fixed local ComfyUI health target. The bridge accepts no custom URL and probes loopback only.</div></div>
-<div class="actions"><button class="primary" id="generate">Generate image</button><button class="secondary" id="prepare">Preview request JSON</button><button class="secondary" id="checkLocal">Check local engine</button><button class="secondary" id="reset">Clear prompt</button></div>
+<div class="actions"><button class="primary" id="generate">Generate image</button><button class="secondary" id="cancelJob" hidden>Cancel queued job</button><button class="secondary" id="prepare">Preview request JSON</button><button class="secondary" id="checkLocal">Check local engine</button><button class="secondary" id="reset">Clear prompt</button></div>
 <div class="statusbox" id="notice" role="status">Local generation is available when ComfyUI is running and at least one checkpoint is installed. Nothing starts until you press Generate image.</div><pre class="request" id="request" aria-label="Prepared generation request"></pre>
 </section><aside class="panel"><h3>02 · Canvas preview</h3><div class="preview" id="preview"><div><div class="glyph">✧</div><strong>Your next creation lives here</strong><p>Generated images appear here after the local job completes. Your prompt stays on this device and its local ComfyUI engine.</p></div></div><h3 style="margin-top:22px">03 · Studio safeguards</h3><div class="hint">• Offline is the default engine.<br>• Online requests require explicit opt-in.<br>• Provider credentials belong in the local backend, never browser storage.<br>• Generated assets retain prompt, model, settings, and source metadata.<br>• No automatic upload, playback, or background generation.</div></aside></main>
 <footer class="foot"><span>AURÉLIA IMAGINE OS · DREAM FORGE</span><span>Local-first by design · Human-controlled generation</span></footer></div>
@@ -88,6 +88,7 @@ async function pollJob(jobId,token){
   if(token!==pollToken)return;
   const job=await (await api('/api/dream-forge/jobs/'+encodeURIComponent(jobId))).json();
   if(job.status==='completed'){
+   $('cancelJob').hidden=true;
    if(job.images&&job.images.length){await showImage(job.images[0]);setNotice('Generation complete. Your image was retrieved safely from the local ComfyUI output.');}
    else setNotice('The job completed, but ComfyUI did not report an image output.');
    return;
@@ -117,15 +118,25 @@ $('generate').addEventListener('click',async()=>{
   const payload=requestPayload();
   setNotice('Submitting your generation request to local ComfyUI…');
   const response=await api('/api/dream-forge/generate',{method:'POST',body:JSON.stringify(payload)});
-  const job=await response.json();activeJob=job.job_id;
+  const job=await response.json();activeJob=job.job_id;$('cancelJob').hidden=false;
   $('request').textContent=JSON.stringify({schema:'dream-forge.job.v1',...job},null,2);$('request').style.display='block';
   setNotice('Generation queued locally. Job '+activeJob);
   const token=pollToken;pollJob(activeJob,token).catch(error=>setNotice('Job tracking stopped: '+error.message));
  }catch(error){setNotice('Generation could not start: '+error.message)}
  finally{button.disabled=false}
 });
+$('cancelJob').addEventListener('click',async()=>{
+ const button=$('cancelJob');if(!activeJob)return;
+ button.disabled=true;
+ try{
+  const result=await (await api('/api/dream-forge/jobs/'+encodeURIComponent(activeJob)+'/cancel',{method:'POST'})).json();
+  if(result.cancelled){pollToken++;activeJob=null;button.hidden=true;setNotice('Queued generation cancelled. No active ComfyUI job was interrupted.');}
+  else setNotice(result.reason||('Job status: '+result.status+'.'));
+ }catch(error){setNotice('Cancellation request failed: '+error.message)}
+ finally{button.disabled=false}
+});
 $('reset').addEventListener('click',()=>{
- pollToken++;activeJob=null;$('prompt').value='';$('count').textContent='0';$('request').style.display='none';
+ pollToken++;activeJob=null;$('cancelJob').hidden=true;$('cancelJob').disabled=false;$('prompt').value='';$('count').textContent='0';$('request').style.display='none';
  if(imageUrl){URL.revokeObjectURL(imageUrl);imageUrl=null}
  $('preview').innerHTML='<div><div class="glyph">✧</div><strong>Your next creation lives here</strong><p>Generated images appear here after the local job completes.</p></div>';
  setNotice('Prompt cleared. Any active local generation continues on ComfyUI.');$('prompt').focus();

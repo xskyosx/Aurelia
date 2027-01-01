@@ -51,6 +51,32 @@ class DreamForgeAdapterTests(unittest.TestCase):
                          "aurelia-dream-forge")
 
     @patch("ai_core.dream_forge._json_request")
+    def test_cancel_removes_only_a_queued_job(self, request):
+        request.side_effect = [
+            {"queue_pending": [[1, "deadbeef-1234", {}, [], {}]],
+             "queue_running": []},
+            {},
+        ]
+        result = dream_forge.cancel_job("deadbeef-1234")
+        self.assertTrue(result["cancelled"])
+        self.assertEqual(result["status"], "cancelled")
+        self.assertEqual(request.call_args_list[1].args[0], "/queue")
+        self.assertEqual(request.call_args_list[1].kwargs["method"], "POST")
+        self.assertEqual(request.call_args_list[1].kwargs["payload"],
+                         {"delete": ["deadbeef-1234"]})
+
+    @patch("ai_core.dream_forge._json_request")
+    def test_cancel_does_not_interrupt_an_active_job(self, request):
+        request.return_value = {
+            "queue_pending": [],
+            "queue_running": [[1, "deadbeef-1234", {}, [], {}]],
+        }
+        result = dream_forge.cancel_job("deadbeef-1234")
+        self.assertFalse(result["cancelled"])
+        self.assertEqual(result["status"], "running")
+        request.assert_called_once_with("/queue")
+
+    @patch("ai_core.dream_forge._json_request")
     def test_job_response_exposes_only_safe_image_metadata(self, request):
         request.return_value = {
             "deadbeef-1234": {

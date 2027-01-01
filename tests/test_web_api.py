@@ -94,6 +94,20 @@ class WebBridgeTests(unittest.TestCase):
         self.assertFalse(payload["generation_enabled"])
         self.assertEqual(payload["checkpoints"], [])
 
+    @patch("ai_core.web_api.dream_forge.cancel_job",
+           return_value={"ok": True, "job_id": "deadbeef-1234",
+                         "cancelled": True, "status": "cancelled"})
+    def test_dream_forge_cancel_route_returns_job_cancellation(self, cancel_job):
+        request = Request(
+            self.base + "/api/dream-forge/jobs/deadbeef-1234/cancel",
+            method="POST",
+        )
+        with urlopen(request) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+            self.assertEqual(response.status, 200)
+        self.assertTrue(payload["cancelled"])
+        cancel_job.assert_called_once_with("deadbeef-1234")
+
     @patch("ai_core.web_api.dream_forge.get_image",
            return_value=(b"\\x89PNG\\r\\n\\x1a\\nimage-data", "image/png"))
     def test_dream_forge_image_route_returns_validated_image_bytes(self, get_image):

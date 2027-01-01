@@ -150,6 +150,38 @@ def submit_generation(payload):
     }
 
 
+
+def cancel_job(job_id):
+    """Cancel a queued job only; never interrupt unrelated active work."""
+    if not isinstance(job_id, str) or not JOB_ID_RE.fullmatch(job_id):
+        raise ValueError("Invalid job identifier")
+    queue = _json_request("/queue")
+    pending = queue.get("queue_pending", [])
+    running = queue.get("queue_running", [])
+
+    def contains(items):
+        return isinstance(items, list) and any(
+            isinstance(item, list) and len(item) > 1 and item[1] == job_id
+            for item in items
+        )
+
+    if contains(running):
+        return {
+            "ok": True, "job_id": job_id, "cancelled": False,
+            "status": "running",
+            "reason": "ComfyUI cannot safely cancel one active job without interrupting other work.",
+        }
+    if contains(pending):
+        _json_request("/queue", method="POST", payload={"delete": [job_id]})
+        return {"ok": True, "job_id": job_id, "cancelled": True,
+                "status": "cancelled"}
+    current = get_job(job_id)
+    if current["status"] == "completed":
+        return {"ok": True, "job_id": job_id, "cancelled": False,
+                "status": "completed", "reason": "Job has already completed."}
+    return {"ok": True, "job_id": job_id, "cancelled": False,
+            "status": current["status"], "reason": "Job is not in the pending queue."}
+
 def get_job(job_id):
     """Read job state and safe output metadata; never return server file paths."""
     if not isinstance(job_id, str) or not JOB_ID_RE.fullmatch(job_id):
