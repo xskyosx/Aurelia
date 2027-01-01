@@ -2,6 +2,10 @@
 
 **Explore the unified workspace:** [Open IMAGINE OS](site/imagine-os.html) · [Browse the 35-program catalog](site/modules.json) · [View the Phase 001 implementation](docs/IMAGINE_OS_PHASE_001.md).
 
+## Project principles
+
+Read the [AURÉLIA founding principles](docs/FOUNDING_PRINCIPLES.md), including the practical decision check for consent, transparency, restraint, and evidence.
+
 # AURÉLIA / UG-013
 
 AURÉLIA is an offline-first assistant and virtual laboratory. The default
