@@ -203,6 +203,17 @@ def make_server(core=None, host="127.0.0.1", port=8765, allowed_origins=None):
                 self._send(403, {"error": "Origin is not allowed"})
                 return
             path = urlsplit(self.path).path
+            cancel_prefix = "/api/dream-forge/jobs/"
+            cancel_suffix = "/cancel"
+            if path.startswith(cancel_prefix) and path.endswith(cancel_suffix):
+                job_id = path[len(cancel_prefix):-len(cancel_suffix)]
+                try:
+                    self._send(200, dream_forge.cancel_job(job_id))
+                except ValueError as exc:
+                    self._send(400, {"error": str(exc)})
+                except RuntimeError:
+                    self._send(503, {"error": "Local generation service is unavailable"})
+                return
             if path not in ("/api/chat", "/api/dream-forge/generate"):
                 self._send(404, {"error": "Not found"})
                 return
