@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090b18"><meta name="description" content="Dream Forge dual-engine creative studio for AURÉLIA IMAGINE OS"><title>Dream Forge · AURÉLIA</title>
+<style>
+:root{color-scheme:dark;--bg:#090b18;--panel:#12172a;--line:#303957;--ink:#f2f2ff;--muted:#a7afc9;--violet:#b7a0ff;--cyan:#75e7ef;--green:#9de7c3;--amber:#f0ce91;font:15px/1.5 Inter,ui-sans-serif,system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);background:radial-gradient(ellipse at 15% 0%,#33265b88,transparent 38%),radial-gradient(ellipse at 100% 30%,#16445266,transparent 35%),var(--bg)}button,input,select,textarea{font:inherit}.shell{max-width:1420px;margin:auto;padding:clamp(14px,2.5vw,34px)}header{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.sigil{width:42px;height:42px;display:grid;place-items:center;border:1px solid #8170c6;border-radius:14px;color:var(--cyan);font-size:23px;box-shadow:0 0 25px #8f79ff35}.brand h1{margin:0;font-size:18px;letter-spacing:.16em}.brand p{margin:2px 0 0;color:var(--muted);font-size:10px;letter-spacing:.18em}.status{font-size:11px;color:var(--green);border:1px solid #3c725d;border-radius:99px;padding:6px 10px}.intro{padding:27px 0 22px}.eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.24em;text-transform:uppercase}.intro h2{font-size:clamp(30px,5vw,52px);line-height:1.04;letter-spacing:-.045em;margin:8px 0}.intro h2 span{background:linear-gradient(90deg,var(--violet),var(--cyan),#eea2d9);color:transparent;background-clip:text}.intro p{color:var(--muted);max-width:760px;margin:0}.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:16px}.panel{min-width:0;background:linear-gradient(145deg,#171d33ed,#101629f5);border:1px solid var(--line);border-radius:18px;padding:clamp(15px,2vw,23px);box-shadow:0 18px 50px #0003}.panel h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;margin:0 0 16px}.engines{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:17px}.engine{border:1px solid var(--line);background:#0d1324;border-radius:13px;padding:13px;text-align:left;color:var(--ink);cursor:pointer}.engine[aria-pressed=true]{border-color:var(--violet);box-shadow:inset 0 0 0 1px #ad9bff55,0 0 22px #9d83ff16;background:linear-gradient(140deg,#292348,#102637)}.engine strong{display:block;font-size:13px}.engine small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.engine .symbol{font-size:20px;color:var(--cyan);display:block;margin-bottom:6px}.field{display:grid;gap:7px;margin:13px 0}.field label{font-size:11px;color:#c8cbe0;letter-spacing:.06em}.field textarea,.field input,.field select{width:100%;border:1px solid var(--line);border-radius:10px;background:#0a1020;color:var(--ink);padding:11px 12px;outline:none}.field textarea{min-height:112px;resize:vertical}.field textarea:focus,.field input:focus,.field select:focus{border-color:var(--violet);box-shadow:0 0 0 3px #ad9bff20}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hint{font-size:10px;color:var(--muted)}.primary,.secondary{border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer}.primary{border:1px solid #8c7bd0;background:linear-gradient(110deg,#65539c,#276174);color:white}.secondary{border:1px solid var(--line);background:#131a2c;color:var(--muted)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.preview{min-height:340px;border:1px dashed #495477;border-radius:14px;display:grid;place-items:center;text-align:center;padding:22px;background:radial-gradient(circle at 50% 45%,#25244888,transparent 55%),#0b1121}.preview img{display:block;max-width:100%;max-height:620px;object-fit:contain;border-radius:10px;box-shadow:0 12px 40px #0008}.preview .glyph{font-size:44px;color:var(--violet);text-shadow:0 0 28px #a58aff88}.preview strong{display:block;margin:7px 0}.preview p{max-width:300px;color:var(--muted);font-size:11px;margin:0 auto}.statusbox{margin-top:12px;border:1px solid #65583b;background:#211d16;border-radius:11px;padding:11px;color:#e9d7b3;font-size:11px}.request{margin-top:13px;white-space:pre-wrap;overflow-wrap:anywhere;background:#090e1c;border:1px solid var(--line);border-radius:10px;padding:12px;color:#c7d7ef;font:11px/1.5 ui-monospace,monospace;display:none}.foot{margin-top:17px;color:#7e88a7;font-size:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}@media(max-width:850px){.layout{grid-template-columns:1fr}.preview{min-height:260px}}@media(max-width:480px){header{align-items:flex-start}.status{font-size:9px}.engines,.two{grid-template-columns:1fr}.intro{padding-top:21px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style></head>
+<body><div class="shell">
+<header><div class="brand"><div class="sigil" aria-hidden="true">✧</div><div><h1>DREAM FORGE</h1><p>AURÉLIA · DUAL-ENGINE CREATIVE STUDIO</p></div></div><span class="status">LOCAL ADAPTER · BROWSER FLOW</span></header>
+<section class="intro"><div class="eyebrow">Your imagination, your engine</div><h2>Shape the idea.<br><span>Forge the image.</span></h2><p>Choose a private local workflow or an optional online model. Both will feed one asset library with prompt and model provenance. The local ComfyUI adapter can submit bounded generation jobs and return validated image files. Online generation remains disconnected.</p></section>
+<main class="layout"><section class="panel">
+<h3>01 · Choose your engine</h3><div class="engines" role="group" aria-label="Generation engine">
+<button class="engine" id="offline" aria-pressed="true"><span class="symbol">◈</span><strong>Offline Studio</strong><small>Local model · private · internet not required after setup</small></button>
+<button class="engine" id="online" aria-pressed="false"><span class="symbol">✧</span><strong>Online Studio</strong><small>Cloud model · optional · provider connection required</small></button></div>
+<div class="field"><label for="provider">ENGINE / PROVIDER</label><select id="provider"><option value="comfyui">ComfyUI local server</option></select><div class="hint" id="providerHint">Fixed local ComfyUI workflow. Prompt is sent only to the local engine after you press Generate.</div></div>
+<div class="field"><label for="prompt">YOUR PROMPT</label><textarea id="prompt" maxlength="4000" placeholder="A luminous crystal observatory above an alien ocean, intricate geometry, cinematic violet and cyan light..."></textarea><div class="hint"><span id="count">0</span>/4000 characters</div></div>
+<div class="two"><div class="field"><label for="style">VISUAL DIRECTION</label><select id="style"><option>Cinematic realism</option><option>Digital illustration</option><option>Concept art</option><option>Architectural visualization</option><option>Abstract geometry</option><option>Dreamlike surrealism</option></select></div><div class="field"><label for="ratio">ASPECT RATIO</label><select id="ratio"><option>1:1</option><option>16:9</option><option>9:16</option><option>4:3</option><option>3:2</option></select></div></div>
+<div class="two">
+<div class="field"><label for="steps">INFERENCE STEPS</label><input id="steps" type="number" min="1" max="30" step="1" value="20"><div class="hint">1–30 steps · higher values take longer</div></div>
+<div class="field"><label for="cfg">GUIDANCE (CFG)</label><input id="cfg" type="number" min="1" max="12" step="0.5" value="7"><div class="hint">1–12 · prompt adherence</div></div>
+</div>
+<div class="field"><label for="seed">RANDOM SEED</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="0"><div class="hint">0 uses the selected seed value; enter another 32-bit value to reproduce a variation.</div></div>
+<div class="field"><label for="endpoint">LOCAL ENDPOINT</label><input id="endpoint" type="url" value="http://127.0.0.1:8188" spellcheck="false" readonly><div class="hint">Fixed local ComfyUI health target. The bridge accepts no custom URL and probes loopback only.</div></div>
+<div class="actions"><button class="primary" id="generate">Generate image</button><button class="secondary" id="prepare">Preview request JSON</button><button class="secondary" id="checkLocal">Check local engine</button><button class="secondary" id="reset">Clear prompt</button></div>
+<div class="statusbox" id="notice" role="status">Local generation is available when ComfyUI is running and at least one checkpoint is installed. Nothing starts until you press Generate image.</div><pre class="request" id="request" aria-label="Prepared generation request"></pre>
+</section><aside class="panel"><h3>02 · Canvas preview</h3><div class="preview" id="preview"><div><div class="glyph">✧</div><strong>Your next creation lives here</strong><p>Generated images appear here after the local job completes. Your prompt stays on this device and its local ComfyUI engine.</p></div></div><h3 style="margin-top:22px">03 · Studio safeguards</h3><div class="hint">• Offline is the default engine.<br>• Online requests require explicit opt-in.<br>• Provider credentials belong in the local backend, never browser storage.<br>• Generated assets retain prompt, model, settings, and source metadata.<br>• No automatic upload, playback, or background generation.</div></aside></main>
+<footer class="foot"><span>AURÉLIA IMAGINE OS · DREAM FORGE</span><span>Local-first by design · Human-controlled generation</span></footer></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+let mode='offline', activeJob=null, imageUrl=null, pollToken=0;
+const bridge='http://127.0.0.1:8765';
+const setNotice=text=>{$('notice').textContent=text};
+function setMode(next){
+ mode=next;
+ $('offline').setAttribute('aria-pressed',String(next==='offline'));
+ $('online').setAttribute('aria-pressed',String(next==='online'));
+ $('provider').replaceChildren();
+ const option=document.createElement('option');
+ option.value=next==='offline'?'comfyui':'adapter-pending';
+ option.textContent=next==='offline'?'ComfyUI local server':'Cloud provider (not connected)';
+ $('provider').append(option);
+ $('providerHint').textContent=next==='offline'?'Fixed local ComfyUI workflow. Generation requests go only to the local AURÉLIA bridge.':'Online adapter is not connected. No cloud request will be sent.';
+ $('endpoint').disabled=next==='online';
+ $('generate').disabled=next!=='offline';
+ setNotice(next==='offline'?'Offline selected. Check the local engine, then generate when a checkpoint is available.':'Online selected. Cloud generation is not connected.');
+}
+function requestPayload(){
+ const steps=Number($('steps').value),cfg=Number($('cfg').value),seed=Number($('seed').value);
+ if(!Number.isInteger(steps)||steps<1||steps>30)throw Error('Steps must be an integer from 1 to 30.');
+ if(!Number.isFinite(cfg)||cfg<1||cfg>12)throw Error('CFG must be between 1 and 12.');
+ if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Seed must be an integer from 0 to 4294967295.');
+ const rawPrompt=$('prompt').value.trim();
+ if(!rawPrompt)throw Error('Add a prompt before generating.');
+ const prompt='Visual direction: '+$('style').value+'. '+rawPrompt;
+ if(prompt.length>4000)throw Error('The prompt plus visual direction exceeds the 4000-character limit. Shorten the prompt slightly.');
+ return {prompt,aspect_ratio:$('ratio').value,steps,cfg,seed};
+}
+async function api(path,options={}){
+ const response=await fetch(bridge+path,{...options,headers:{'Accept':'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
+ if(!response.ok){let message='Local bridge returned HTTP '+response.status;try{const body=await response.json();if(body.error)message=body.error}catch(_){}throw Error(message)}
+ return response;
+}
+async function checkEngine(){
+ const status=await (await api('/api/dream-forge/status')).json();
+ const capabilities=await (await api('/api/dream-forge/capabilities')).json();
+ const service=status.comfyui||{};
+ if(!service.available){setNotice('AURÉLIA bridge is reachable, but ComfyUI is not available. Start ComfyUI locally, then check again.');return false}
+ if(!capabilities.generation_enabled){setNotice('ComfyUI is reachable, but no checkpoint model is installed or discoverable.');return false}
+ setNotice('Local ComfyUI is ready. '+capabilities.checkpoints.length+' checkpoint(s) discovered. Generation is enabled.');
+ return true;
+}
+async function showImage(meta){
+ const query=new URLSearchParams({filename:meta.filename,subfolder:meta.subfolder||'',type:meta.type||'output'});
+ const response=await fetch(bridge+'/api/dream-forge/image?'+query.toString(),{headers:{'Accept':'image/png,image/jpeg,image/webp'}});
+ if(!response.ok)throw Error('Image retrieval failed with HTTP '+response.status);
+ const blob=await response.blob();
+ if(!['image/png','image/jpeg','image/webp'].includes(blob.type))throw Error('The local engine returned an unsupported image type.');
+ if(imageUrl)URL.revokeObjectURL(imageUrl);
+ imageUrl=URL.createObjectURL(blob);
+ const img=document.createElement('img');img.src=imageUrl;img.alt='Generated Dream Forge artwork';
+ const wrap=document.createElement('div');wrap.append(img);
+ const caption=document.createElement('p');caption.textContent='Generated locally with ComfyUI · '+meta.filename;wrap.append(caption);
+ $('preview').replaceChildren(wrap);
+}
+async function pollJob(jobId,token){
+ for(let attempt=0;attempt<90;attempt++){
+  if(token!==pollToken)return;
+  await new Promise(resolve=>setTimeout(resolve,1500));
+  if(token!==pollToken)return;
+  const job=await (await api('/api/dream-forge/jobs/'+encodeURIComponent(jobId))).json();
+  if(job.status==='completed'){
+   if(job.images&&job.images.length){await showImage(job.images[0]);setNotice('Generation complete. Your image was retrieved safely from the local ComfyUI output.');}
+   else setNotice('The job completed, but ComfyUI did not report an image output.');
+   return;
+  }
+  setNotice('Dream Forge is working… '+(attempt+1)+' / 90 status checks. Job '+jobId);
+ }
+ setNotice('Job is still running. You can leave this page and check the job again later: '+jobId);
+}
+$('offline').addEventListener('click',()=>setMode('offline'));
+$('online').addEventListener('click',()=>setMode('online'));
+$('prompt').addEventListener('input',()=>$('count').textContent=$('prompt').value.length);
+$('checkLocal').addEventListener('click',async()=>{
+ const button=$('checkLocal');button.disabled=true;setNotice('Checking local bridge, ComfyUI, and installed checkpoints…');
+ try{await checkEngine()}catch(error){setNotice('Could not check the local engine. Start the bridge with python -m ai_core.web_api. '+error.message)}
+ finally{button.disabled=false}
+});
+$('prepare').addEventListener('click',()=>{
+ try{const payload=requestPayload();const preview={schema:'dream-forge.request.v2',mode,provider:$('provider').value,...payload,execution:'not_started'};
+ $('request').textContent=JSON.stringify(preview,null,2);$('request').style.display='block';setNotice('Request preview prepared. No generation was started.')}
+ catch(error){setNotice(error.message)}
+});
+$('generate').addEventListener('click',async()=>{
+ if(mode!=='offline'){setNotice('Switch to Offline Studio for local generation.');return}
+ const button=$('generate');button.disabled=true;pollToken++;
+ try{
+  const ready=await checkEngine();if(!ready)return;
+  const payload=requestPayload();
+  setNotice('Submitting your generation request to local ComfyUI…');
+  const response=await api('/api/dream-forge/generate',{method:'POST',body:JSON.stringify(payload)});
+  const job=await response.json();activeJob=job.job_id;
+  $('request').textContent=JSON.stringify({schema:'dream-forge.job.v1',...job},null,2);$('request').style.display='block';
+  setNotice('Generation queued locally. Job '+activeJob);
+  const token=pollToken;pollJob(activeJob,token).catch(error=>setNotice('Job tracking stopped: '+error.message));
+ }catch(error){setNotice('Generation could not start: '+error.message)}
+ finally{button.disabled=false}
+});
+$('reset').addEventListener('click',()=>{
+ pollToken++;activeJob=null;$('prompt').value='';$('count').textContent='0';$('request').style.display='none';
+ if(imageUrl){URL.revokeObjectURL(imageUrl);imageUrl=null}
+ $('preview').innerHTML='<div><div class="glyph">✧</div><strong>Your next creation lives here</strong><p>Generated images appear here after the local job completes.</p></div>';
+ setNotice('Prompt cleared. Any active local generation continues on ComfyUI.');$('prompt').focus();
+});
+})();
+</script></body></html>

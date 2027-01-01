@@ -110,17 +110,24 @@
     {
       "id": "dream-forge.studio",
       "name": "Dream Forge",
-      "status": "documented",
+      "status": "prototype",
       "capabilities": [
-        "creative-workspace",
+        "prompt-composition",
+        "offline-image-generation-adapter-planned",
+        "online-provider-adapter-planned",
         "asset-provenance"
       ],
       "launch": {
-        "kind": "documentation",
-        "path": "docs/IMAGINE_OS_PHASE_001.md",
-        "url": "https://github.com/xskyosx/Aurelia/blob/aurelia/docs/IMAGINE_OS_PHASE_001.md"
+        "kind": "web",
+        "path": "site/dream-forge.html",
+        "url": "dream-forge.html"
       },
-      "health_source": "not-integrated"
+      "health_source": "prototype-ui",
+      "description": "Dual-engine creative studio prototype for local and optional cloud image-generation adapters",
+      "limitations": [
+        "generation-adapters-not-connected",
+        "no-image-generation-yet"
+      ]
     },
     {
       "id": "nexus.integration",
