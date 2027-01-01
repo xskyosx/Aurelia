@@ -82,7 +82,7 @@ class WebBridgeTests(unittest.TestCase):
             "http://127.0.0.1:8188/system_stats", timeout=1.5
         )
         self.assertTrue(payload["comfyui"]["available"])
-        self.assertFalse(payload["generation_enabled"])
+        self.assertTrue(payload["generation_enabled"])
         self.assertEqual(payload["adapter"], "dream-forge.local.v1")
 
     @patch("ai_core.web_api.urlopen", side_effect=OSError("connection refused"))
